@@ -5,8 +5,9 @@ A comprehensive automation testing project for the Real World App (RWA) - a paym
 ## Quick Start
 
 1. **Review the Setup Guide**
+   **For detailed setup instructions, refer to [Project_Setup_Guide](./1.Project_Setup_Guide.md)**
    ```bash
-   See: SETUP_GUIDE.md
+   See: Project_Setup_Guide.md
    ```
 
 2. **Start the Application**
@@ -21,14 +22,6 @@ A comprehensive automation testing project for the Real World App (RWA) - a paym
    mvn clean test
    ```
 
-## Project Contents
-
-| File | Purpose |
-|------|---------|
-| [SETUP_GUIDE.md](./SETUP_GUIDE.md) | Complete setup and quick start guide |
-| [TestDesignMatrix.md](./TestDesignMatrix.md) | Test design and coverage matrix |
-| [GitCommands.md](./GitCommands.md) | Git workflow and commands reference |
-
 ## Key Information
 
 - **Application:** Real World App (RWA) - Payment Application
@@ -37,6 +30,5 @@ A comprehensive automation testing project for the Real World App (RWA) - a paym
 - **Test Framework:** Playwright + Java + JUnit 5
 - **Build Tool:** Maven
 
-## Getting Started
 
-**For detailed setup instructions, refer to [SETUP_GUIDE.md](./SETUP_GUIDE.md)**
+
