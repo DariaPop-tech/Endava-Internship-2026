@@ -1,12 +1,12 @@
 package ui.tests;
 
-import framework.config.ConfigManager;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+
+import framework.config.ConfigManager;
 import ui.base.BaseTest;
 import ui.pages.HomePage;
 import ui.pages.LoginPage;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LoginTest extends BaseTest {
 
@@ -23,7 +23,7 @@ class LoginTest extends BaseTest {
         );
 
         assertTrue( homePage.isHomePageVisible(),
-                "Transaction list should be visible after successful login"
+                "Transaction list should be visible after successful login neaparat"
         );
 
         assertTrue( homePage.isLogoutButtonVisible(),
