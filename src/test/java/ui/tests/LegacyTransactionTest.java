@@ -1,9 +1,10 @@
 package ui.tests;
 
-import org.junit.jupiter.api.Test;
-import ui.base.BaseTest;
-
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import ui.base.BaseTest;
 
 /**
  * Module 6 refactoring exercise.
@@ -23,8 +24,8 @@ class LegacyTransactionTest extends BaseTest {
         page.navigate("http://localhost:3000/transaction/new");
         page.locator("[data-test='user-list-search-input']").fill("Darrel");
         page.locator("[data-test='user-list-item-_XblMqbuoP']").click();
-        page.locator("[data-test='transaction-create-amount-input']").fill("25");
-        page.locator("[data-test='transaction-create-description-input']").fill("Lunch payment");
+        page.locator("[data-test='transaction-create-amount-input'] input").fill("25");
+        page.locator("[data-test='transaction-create-description-input'] input").fill("Lunch payment");
         page.locator("[data-test='transaction-create-submit-payment']").click();
 
         assertTrue(page.locator("[data-test='new-transaction-return-to-transactions']").isVisible());
