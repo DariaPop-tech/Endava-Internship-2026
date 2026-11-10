@@ -1,23 +1,23 @@
 package ui.tests;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import framework.config.ConfigManager;
+import framework.data.DataManager;
 import ui.base.BaseTest;
 import ui.pages.HomePage;
 import ui.pages.LoginPage;
 import ui.pages.NewTransactionPage;
 
 class LegacyTransactionTest extends BaseTest {
-    private static final String RECIPIENT_NAME = "Darrel";
+    private static final String TEST_DATA_FILE = "legacy-transactions.csv";
+    private static final String RECIPIENT_COLUMN = "recipient";
+    private static final String AMOUNT_COLUMN = "amount";
+    private static final String NOTE_COLUMN = "note";
 
     private HomePage homePage;
 
@@ -35,8 +35,9 @@ class LegacyTransactionTest extends BaseTest {
 
     @Test
     void userCanReturnToTransactionsAfterPayment() {
-        TransactionData data = transactionData("userCanReturnToTransactionsAfterPayment");
-        NewTransactionPage transactionPage = createTransaction(data.amount(), data.note());
+        Map<String, String> data =
+                DataManager.getData("userCanReturnToTransactionsAfterPayment", TEST_DATA_FILE);
+        NewTransactionPage transactionPage = createTransaction(data);
 
         assertTrue(transactionPage.isReturnToTransactionsVisible(),
                 "Return to transactions should be available after payment");
@@ -44,8 +45,9 @@ class LegacyTransactionTest extends BaseTest {
 
     @Test
     void userRemainsOnTransactionPageAfterPayment() {
-        TransactionData data = transactionData("userRemainsOnTransactionPageAfterPayment");
-        NewTransactionPage transactionPage = createTransaction(data.amount(), data.note());
+        Map<String, String> data =
+                DataManager.getData("userRemainsOnTransactionPageAfterPayment", TEST_DATA_FILE);
+        NewTransactionPage transactionPage = createTransaction(data);
 
         assertTrue(transactionPage.isOnTransactionPage(),
                 "The transaction page should remain open after payment");
@@ -53,45 +55,18 @@ class LegacyTransactionTest extends BaseTest {
 
     @Test
     void userCanStartAnotherTransactionAfterPayment() {
-        TransactionData data = transactionData("userCanStartAnotherTransactionAfterPayment");
-        NewTransactionPage transactionPage = createTransaction(data.amount(), data.note());
+        Map<String, String> data =
+                DataManager.getData("userCanStartAnotherTransactionAfterPayment", TEST_DATA_FILE);
+        NewTransactionPage transactionPage = createTransaction(data);
 
         assertTrue(transactionPage.isCreateAnotherTransactionVisible(),
                 "Create another transaction should be available after payment");
     }
 
-    private TransactionData transactionData(String testName) {
-        var resource = LegacyTransactionTest.class.getResourceAsStream(
-                "/testdata/legacy-transactions.csv"
-        );
-        if (resource == null) {
-            throw new IllegalStateException("Could not find legacy-transactions.csv");
-        }
-
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(resource, StandardCharsets.UTF_8))) {
-            reader.readLine();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                String[] values = line.split(",", 3);
-                if (values.length == 3 && values[0].equals(testName)) {
-                    return new TransactionData(values[1], values[2]);
-                }
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not read legacy-transactions.csv", e);
-        }
-
-        throw new IllegalStateException("No transaction data found for " + testName);
-    }
-
-    private NewTransactionPage createTransaction(String amount, String note) {
+    private NewTransactionPage createTransaction(Map<String, String> data) {
         NewTransactionPage transactionPage = homePage.navigateToNewTransaction();
-        transactionPage.selectUser(RECIPIENT_NAME);
-        transactionPage.pay(amount, note);
+        transactionPage.selectUser(data.get(RECIPIENT_COLUMN));
+        transactionPage.pay(data.get(AMOUNT_COLUMN), data.get(NOTE_COLUMN));
         return transactionPage;
-    }
-
-    private record TransactionData(String amount, String note) {
     }
 }

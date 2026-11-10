@@ -1,0 +1,2 @@
+testName,username,password
+userCannotLoginWithInvalidCredentials,invalid-user,invalid-password
