@@ -37,7 +37,11 @@ class LegacyTransactionTest extends BaseTest {
     void userCanReturnToTransactionsAfterPayment() {
         Map<String, String> data =
                 DataManager.getData("userCanReturnToTransactionsAfterPayment", TEST_DATA_FILE);
-        NewTransactionPage transactionPage = createTransaction(data);
+        NewTransactionPage transactionPage = homePage.createTransaction(
+                data.get(RECIPIENT_COLUMN),
+                data.get(AMOUNT_COLUMN),
+                data.get(NOTE_COLUMN)
+        );
 
         assertTrue(transactionPage.isReturnToTransactionsVisible(),
                 "Return to transactions should be available after payment");
@@ -47,7 +51,11 @@ class LegacyTransactionTest extends BaseTest {
     void userRemainsOnTransactionPageAfterPayment() {
         Map<String, String> data =
                 DataManager.getData("userRemainsOnTransactionPageAfterPayment", TEST_DATA_FILE);
-        NewTransactionPage transactionPage = createTransaction(data);
+        NewTransactionPage transactionPage = homePage.createTransaction(
+                data.get(RECIPIENT_COLUMN),
+                data.get(AMOUNT_COLUMN),
+                data.get(NOTE_COLUMN)
+        );
 
         assertTrue(transactionPage.isOnTransactionPage(),
                 "The transaction page should remain open after payment");
@@ -57,16 +65,13 @@ class LegacyTransactionTest extends BaseTest {
     void userCanStartAnotherTransactionAfterPayment() {
         Map<String, String> data =
                 DataManager.getData("userCanStartAnotherTransactionAfterPayment", TEST_DATA_FILE);
-        NewTransactionPage transactionPage = createTransaction(data);
+        NewTransactionPage transactionPage = homePage.createTransaction(
+                data.get(RECIPIENT_COLUMN),
+                data.get(AMOUNT_COLUMN),
+                data.get(NOTE_COLUMN)
+        );
 
         assertTrue(transactionPage.isCreateAnotherTransactionVisible(),
                 "Create another transaction should be available after payment");
-    }
-
-    private NewTransactionPage createTransaction(Map<String, String> data) {
-        NewTransactionPage transactionPage = homePage.navigateToNewTransaction();
-        transactionPage.selectUser(data.get(RECIPIENT_COLUMN));
-        transactionPage.pay(data.get(AMOUNT_COLUMN), data.get(NOTE_COLUMN));
-        return transactionPage;
     }
 }
