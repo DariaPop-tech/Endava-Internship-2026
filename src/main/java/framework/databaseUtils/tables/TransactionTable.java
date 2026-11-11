@@ -1,13 +1,12 @@
 package framework.databaseUtils.tables;
 
-import framework.databaseUtils.AbstractTable;
 import framework.databaseUtils.DatabaseConnectionUtils;
 import framework.databaseUtils.connections.IDbConnection;
-import framework.databaseUtils.model.database.DatabaseTransaction;
+import framework.databaseUtils.model.TransactionRow;
 
 import java.util.List;
 
-public class TransactionTable extends AbstractTable<DatabaseTransaction> {
+public class TransactionTable extends AbstractTable<TransactionRow> {
     public TransactionTable() {
         this(DatabaseConnectionUtils.createConnection());
     }
@@ -27,8 +26,8 @@ public class TransactionTable extends AbstractTable<DatabaseTransaction> {
     }
 
     @Override
-    public List<DatabaseTransaction> getRowsForId(String column, String id) {
-        return getConnection().getRowsForId("transactions", column, id, DatabaseTransaction.class);
+    public List<TransactionRow> getRowsForId(String column, String id) {
+        return getConnection().getRowsForId("transactions", column, id, TransactionRow.class);
     }
 
 }

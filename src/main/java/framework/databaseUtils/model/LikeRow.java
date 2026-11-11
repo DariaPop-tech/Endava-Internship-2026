@@ -1,4 +1,4 @@
-package framework.databaseUtils.model.database;
+package framework.databaseUtils.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -7,14 +7,13 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class DatabaseBankAccount {
+public class LikeRow {
     private String id;
     private String uuid;
     private String userId;
-    private String bankName;
-    private String accountNumber;
-    private String routingNumber;
-    private Boolean isDeleted;
+    private String likeId;
+    private Boolean isRead;
+    private String transactionId;
     private String createdAt;
     private String modifiedAt;
 }

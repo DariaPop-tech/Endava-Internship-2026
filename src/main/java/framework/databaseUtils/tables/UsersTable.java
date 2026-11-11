@@ -1,13 +1,12 @@
 package framework.databaseUtils.tables;
 
-import framework.databaseUtils.AbstractTable;
 import framework.databaseUtils.DatabaseConnectionUtils;
 import framework.databaseUtils.connections.IDbConnection;
-import framework.databaseUtils.model.database.DatabaseUser;
+import framework.databaseUtils.model.UserRow;
 
 import java.util.List;
 
-public class UsersTable extends AbstractTable<DatabaseUser> {
+public class UsersTable extends AbstractTable<UserRow> {
     public UsersTable() {
         this(DatabaseConnectionUtils.createConnection());
     }
@@ -27,7 +26,7 @@ public class UsersTable extends AbstractTable<DatabaseUser> {
     }
 
     @Override
-    public List<DatabaseUser> getRowsForId(String column, String id) {
-        return getConnection().getRowsForId("users", column, id, DatabaseUser.class);
+    public List<UserRow> getRowsForId(String column, String id) {
+        return getConnection().getRowsForId("users", column, id, UserRow.class);
     }
 }

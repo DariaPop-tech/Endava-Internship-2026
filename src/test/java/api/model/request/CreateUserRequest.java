@@ -34,7 +34,7 @@ public class CreateUserRequest {
 
     public CreateUserRequest(Long balance) {
         String uniqueId = UUID.randomUUID().toString().replace("-", "");
-        String password = "TestPass!" + uniqueId;
+        String password = "P@ssword03";
         this.firstName = RandomStringUtils.secure().nextAlphabetic(8);
         this.lastName = RandomStringUtils.secure().nextAlphabetic(8);
         this.username = "api-test-" + uniqueId;

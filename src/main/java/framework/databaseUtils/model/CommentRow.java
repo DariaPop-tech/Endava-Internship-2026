@@ -1,4 +1,4 @@
-package framework.databaseUtils.model.database;
+package framework.databaseUtils.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -7,11 +7,12 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class DatabaseContact {
+public class CommentRow {
     private String id;
     private String uuid;
+    private String content;
     private String userId;
-    private String contactUserId;
+    private String transactionId;
     private String createdAt;
     private String modifiedAt;
 }

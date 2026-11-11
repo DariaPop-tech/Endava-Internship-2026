@@ -1,13 +1,12 @@
 package framework.databaseUtils.tables;
 
-import framework.databaseUtils.AbstractTable;
 import framework.databaseUtils.DatabaseConnectionUtils;
 import framework.databaseUtils.connections.IDbConnection;
-import framework.databaseUtils.model.database.DatabaseBankTransfer;
+import framework.databaseUtils.model.BankTransferRow;
 
 import java.util.List;
 
-public class BankTransferTable extends AbstractTable<DatabaseBankTransfer> {
+public class BankTransferTable extends AbstractTable<BankTransferRow> {
     public BankTransferTable() {
         this(DatabaseConnectionUtils.createConnection());
     }
@@ -23,7 +22,7 @@ public class BankTransferTable extends AbstractTable<DatabaseBankTransfer> {
     }
 
     @Override
-    public List<DatabaseBankTransfer> getRowsForId(String column, String id) {
-        return getConnection().getRowsForId("banktransfers", column, id, DatabaseBankTransfer.class);
+    public List<BankTransferRow> getRowsForId(String column, String id) {
+        return getConnection().getRowsForId("banktransfers", column, id, BankTransferRow.class);
     }
 }

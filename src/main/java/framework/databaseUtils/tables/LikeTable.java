@@ -1,13 +1,12 @@
 package framework.databaseUtils.tables;
 
-import framework.databaseUtils.AbstractTable;
 import framework.databaseUtils.DatabaseConnectionUtils;
 import framework.databaseUtils.connections.IDbConnection;
-import framework.databaseUtils.model.database.DatabaseLike;
+import framework.databaseUtils.model.LikeRow;
 
 import java.util.List;
 
-public class LikeTable extends AbstractTable<DatabaseLike> {
+public class LikeTable extends AbstractTable<LikeRow> {
     public LikeTable() {
         this(DatabaseConnectionUtils.createConnection());
     }
@@ -22,7 +21,7 @@ public class LikeTable extends AbstractTable<DatabaseLike> {
     }
 
     @Override
-    public List<DatabaseLike> getRowsForId(String column, String id) {
-        return getConnection().getRowsForId("likes", column, id, DatabaseLike.class);
+    public List<LikeRow> getRowsForId(String column, String id) {
+        return getConnection().getRowsForId("likes", column, id, LikeRow.class);
     }
 }

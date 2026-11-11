@@ -6,7 +6,7 @@ import api.model.response.CreateUserResponse;
 import api.model.response.LoginResponse;
 import api.model.response.User;
 import framework.apiConfigs.HttpStatus;
-import framework.databaseUtils.model.database.DatabaseUser;
+import framework.databaseUtils.model.UserRow;
 import framework.databaseUtils.tables.UsersTable;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.Tag;
@@ -60,14 +60,14 @@ public class UserApiTests extends BaseApiTest {
 
         // Database validations
         UsersTable usersTable = new UsersTable();
-        List<DatabaseUser> databaseUserList = usersTable.getRowsForId(createUserRequest.getUsername());
-        assertEquals(1, databaseUserList.size(), "Expected 1 row for username " + createUserRequest.getUsername());
+        List<UserRow> userRowList = usersTable.getRowsForId(createUserRequest.getUsername());
+        assertEquals(1, userRowList.size(), "Expected 1 row for username " + createUserRequest.getUsername());
 
-        DatabaseUser databaseUser = databaseUserList.get(0);
+        UserRow userRow = userRowList.get(0);
         SoftAssertions softlyAssertDatabaseDetails = new SoftAssertions();
-        softlyAssertDatabaseDetails.assertThat(databaseUser.getFirstName()).as("First name extracted from database").isEqualTo(createUserRequest.getFirstName());
-        softlyAssertDatabaseDetails.assertThat(databaseUser.getLastName()).as("Last name extracted from database").isEqualTo(createUserRequest.getLastName());
-        softlyAssertDatabaseDetails.assertThat(databaseUser.getEmail()).as("Email extracted from database").isEqualTo(createUserRequest.getEmail());
+        softlyAssertDatabaseDetails.assertThat(userRow.getFirstName()).as("First name extracted from database").isEqualTo(createUserRequest.getFirstName());
+        softlyAssertDatabaseDetails.assertThat(userRow.getLastName()).as("Last name extracted from database").isEqualTo(createUserRequest.getLastName());
+        softlyAssertDatabaseDetails.assertThat(userRow.getEmail()).as("Email extracted from database").isEqualTo(createUserRequest.getEmail());
         softlyAssertDatabaseDetails.assertAll();
     }
 
@@ -92,14 +92,14 @@ public class UserApiTests extends BaseApiTest {
 
         // Database validations
         UsersTable usersTable = new UsersTable();
-        List<DatabaseUser> databaseUserList = usersTable.getRowsForId(createUserRequest.getUsername());
-        assertEquals(1, databaseUserList.size(), "Expected 1 row for username " + createUserRequest.getUsername());
+        List<UserRow> userRowList = usersTable.getRowsForId(createUserRequest.getUsername());
+        assertEquals(1, userRowList.size(), "Expected 1 row for username " + createUserRequest.getUsername());
 
-        DatabaseUser databaseUser = databaseUserList.get(0);
+        UserRow userRow = userRowList.get(0);
         SoftAssertions softlyAssertDatabaseDetails = new SoftAssertions();
-        softlyAssertDatabaseDetails.assertThat(databaseUser.getFirstName()).as("First name extracted from database").isEqualTo(createUserRequest.getFirstName());
-        softlyAssertDatabaseDetails.assertThat(databaseUser.getLastName()).as("Last name extracted from database").isEqualTo(createUserRequest.getLastName());
-        softlyAssertDatabaseDetails.assertThat(databaseUser.getEmail()).as("Email extracted from database").isEqualTo(createUserRequest.getEmail());
+        softlyAssertDatabaseDetails.assertThat(userRow.getFirstName()).as("First name extracted from database").isEqualTo(createUserRequest.getFirstName());
+        softlyAssertDatabaseDetails.assertThat(userRow.getLastName()).as("Last name extracted from database").isEqualTo(createUserRequest.getLastName());
+        softlyAssertDatabaseDetails.assertThat(userRow.getEmail()).as("Email extracted from database").isEqualTo(createUserRequest.getEmail());
         softlyAssertDatabaseDetails.assertAll();
     }
 

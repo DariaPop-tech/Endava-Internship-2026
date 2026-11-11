@@ -1,4 +1,4 @@
-package framework.databaseUtils.model.database;
+package framework.databaseUtils.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class DatabaseTransaction {
+public class TransactionRow {
     private String id;
     private String uuid;
     private String source;

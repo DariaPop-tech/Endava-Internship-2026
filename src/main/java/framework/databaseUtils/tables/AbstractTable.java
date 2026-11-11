@@ -1,4 +1,4 @@
-package framework.databaseUtils;
+package framework.databaseUtils.tables;
 
 import framework.databaseUtils.connections.IDbConnection;
 

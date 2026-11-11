@@ -1,13 +1,12 @@
 package framework.databaseUtils.tables;
 
-import framework.databaseUtils.AbstractTable;
 import framework.databaseUtils.DatabaseConnectionUtils;
 import framework.databaseUtils.connections.IDbConnection;
-import framework.databaseUtils.model.database.DatabaseComment;
+import framework.databaseUtils.model.CommentRow;
 
 import java.util.List;
 
-public class CommentsTable extends AbstractTable<DatabaseComment> {
+public class CommentsTable extends AbstractTable<CommentRow> {
     public CommentsTable() {
         this(DatabaseConnectionUtils.createConnection());
     }
@@ -23,7 +22,7 @@ public class CommentsTable extends AbstractTable<DatabaseComment> {
     }
 
     @Override
-    public List<DatabaseComment> getRowsForId(String column, String id) {
-        return getConnection().getRowsForId("comments", column, id, DatabaseComment.class);
+    public List<CommentRow> getRowsForId(String column, String id) {
+        return getConnection().getRowsForId("comments", column, id, CommentRow.class);
     }
 }

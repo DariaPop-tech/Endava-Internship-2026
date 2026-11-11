@@ -1,13 +1,12 @@
 package framework.databaseUtils.tables;
 
-import framework.databaseUtils.AbstractTable;
 import framework.databaseUtils.DatabaseConnectionUtils;
 import framework.databaseUtils.connections.IDbConnection;
-import framework.databaseUtils.model.database.DatabaseContact;
+import framework.databaseUtils.model.ContactRow;
 
 import java.util.List;
 
-public class ContactsTable extends AbstractTable<DatabaseContact> {
+public class ContactsTable extends AbstractTable<ContactRow> {
     public ContactsTable() {
         this(DatabaseConnectionUtils.createConnection());
     }
@@ -23,7 +22,7 @@ public class ContactsTable extends AbstractTable<DatabaseContact> {
     }
 
     @Override
-    public List<DatabaseContact> getRowsForId(String column, String id) {
-        return getConnection().getRowsForId("contacts", column, id, DatabaseContact.class);
+    public List<ContactRow> getRowsForId(String column, String id) {
+        return getConnection().getRowsForId("contacts", column, id, ContactRow.class);
     }
 }

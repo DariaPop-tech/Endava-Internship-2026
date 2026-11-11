@@ -8,6 +8,8 @@ import api.clients.TransactionContactsApiClient;
 import api.clients.TransactionApiClient;
 import api.clients.UserApiClient;
 import api.clients.LogoutApiClient;
+import api.clients.LikeApiClient;
+import api.clients.CommentApiClient;
 import com.microsoft.playwright.APIRequest;
 import com.microsoft.playwright.APIRequestContext;
 import com.microsoft.playwright.Playwright;
@@ -34,6 +36,8 @@ public class BaseApiTest {
     protected TransactionApiClient transactionApi;
     protected UserApiClient userApi;
     protected LogoutApiClient logoutApi;
+    protected LikeApiClient likeApi;
+    protected CommentApiClient commentApi;
 
     @BeforeAll
     static void beforeAll() {
@@ -72,6 +76,8 @@ public class BaseApiTest {
         transactionApi = new TransactionApiClient(restClient);
         userApi = new UserApiClient(restClient);
         logoutApi = new LogoutApiClient(restClient);
+        likeApi = new LikeApiClient(restClient);
+        commentApi = new CommentApiClient(restClient);
     }
 
     @AfterEach
