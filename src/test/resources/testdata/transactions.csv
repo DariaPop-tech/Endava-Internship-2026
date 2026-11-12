@@ -1,0 +1,2 @@
+testName,amount,expectedAmount
+userCanFindCreatedTransactionInMine,5,$5.00
