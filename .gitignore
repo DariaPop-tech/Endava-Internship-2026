@@ -37,3 +37,7 @@ hs_err_pid*
 allure-results
 /target/
 /target/*
+src/target
+
+/RWA/data/database.json
+.vscode
