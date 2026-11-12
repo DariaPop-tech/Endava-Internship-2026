@@ -6,5 +6,6 @@ import lombok.Data;
 public class LoginResponse {
     private transient int statusCode;
     private User user;
+    private String connectSidCookie;
 
 }

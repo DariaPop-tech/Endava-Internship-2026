@@ -2,16 +2,15 @@ package framework.databaseUtils.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
-@Data
+
+@Data 
+@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
-public class ContactRow {
-    private String id;
-    private String uuid;
+public class ContactRow extends CommonRowFields {
     private String userId;
     private String contactUserId;
-    private String createdAt;
-    private String modifiedAt;
 }

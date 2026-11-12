@@ -25,6 +25,7 @@ public class LoginApiClient {
         APIResponse response = restClient.post(LOGIN_PATH, gson.toJson(loginRequest));
         try {
             LoginResponse loginResponse = gson.fromJson(response.text(), LoginResponse.class);
+            loginResponse.setConnectSidCookie(response.headers().get("set-cookie"));
             loginResponse.setStatusCode(response.status());
             return loginResponse;
         } finally {

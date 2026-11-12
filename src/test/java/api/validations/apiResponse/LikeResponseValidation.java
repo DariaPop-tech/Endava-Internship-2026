@@ -1,4 +1,4 @@
-package api.validations.apiresponse;
+package api.validations.apiResponse;
 
 import api.model.response.LikeResponse;
 import framework.apiConfigs.HttpStatus;

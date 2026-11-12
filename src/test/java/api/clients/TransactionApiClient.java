@@ -4,7 +4,7 @@ import api.model.response.PublicTransaction;
 import api.model.request.CreateTransactionRequest;
 import api.model.response.CreateTransactionResponse;
 import com.google.gson.Gson;
-import com.google.gson.JsonElement;
+
 import com.microsoft.playwright.APIResponse;
 import framework.apiConfigs.RestClient;
 

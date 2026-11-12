@@ -1,4 +1,4 @@
-package api.validations.apiresponse;
+package api.validations.apiResponse;
 
 import api.model.response.CreateTransactionResponse;
 import api.model.response.Transaction;
@@ -10,9 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class CreateTransactionResponseValidation {
 
-    public static void validateResponse(CreateTransactionResponse createTransactionResponse,
-                                        long expectedAmountInCents,
-                                        String expectedDescription,
+    public static void validateResponse(CreateTransactionResponse createTransactionResponse,long expectedAmountInCents,String expectedDescription,
                                         String senderId,
                                         String receiverId) {
         assertEquals(HttpStatus.OK.getCode(), createTransactionResponse.getStatusCode(),

@@ -2,14 +2,14 @@ package framework.databaseUtils.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 @Data
+@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
-public class TransactionRow {
-    private String id;
-    private String uuid;
+public class TransactionRow extends CommonRowFields {
     private String source;
     private Long amount;
     private String description;
@@ -20,6 +20,4 @@ public class TransactionRow {
     private String status;
     private String requestStatus;
     private String requestResolvedAt;
-    private String createdAt;
-    private String modifiedAt;
 }

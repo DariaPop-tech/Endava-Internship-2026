@@ -6,10 +6,10 @@ import api.model.request.CreateUserRequest;
 import api.model.request.LikeRequest;
 import api.model.response.*;
 import api.utils.ConversionUtils;
-import api.validations.apiresponse.CreateTransactionResponseValidation;
-import api.validations.apiresponse.CreateUserResponseValidation;
-import api.validations.apiresponse.LikeResponseValidation;
-import api.validations.apiresponse.LoginResponseValidation;
+import api.validations.apiResponse.CreateTransactionResponseValidation;
+import api.validations.apiResponse.CreateUserResponseValidation;
+import api.validations.apiResponse.LikeResponseValidation;
+import api.validations.apiResponse.LoginResponseValidation;
 import api.validations.database.NotificationTableVerifications;
 import api.validations.database.TransactionTableValidations;
 import framework.databaseUtils.model.BankTransferRow;
@@ -37,13 +37,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @Tag("e2e")
 public class TransactionApiTests extends BaseApiTest {
 
+    @Tag("API-Tests")
     @Test
     void createTransactionAsLoggedInUser() {
 
         //Create Sender account
         CreateUserRequest senderRequest = new CreateUserRequest(1000L);
         CreateUserResponse senderCreation = userApi.createUser(senderRequest);
-        CreateUserResponseValidation.validateResponse(senderCreation);
+        api.validations.apiResponse.CreateUserResponseValidation.validateResponse(senderCreation);
 
         //Create Receiver account
         CreateUserRequest receiverRequest = new CreateUserRequest();
@@ -91,6 +92,7 @@ public class TransactionApiTests extends BaseApiTest {
         );
     }
 
+    @Tag("API-Tests")
     @ParameterizedTest(name = "Create e2e transaction data for {0} {1} {2} {3}")
     @MethodSource("userData")
     void createTransactions(Long initialBalanceInCents, Long transactionAmountInCents, int numberOfTransactions, boolean areTransactionsLiked) {

@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class NotificationTableVerifications {
+public class NotificationTableVerifications extends CommonValidations {
 
     public static void validateTableRows(List<NotificationRow> notificationRowList, String receiverId, Set<String> expectedTransactionIds, Set<String> likedTransactionIds) {
         assertEquals(expectedTransactionIds.size() + likedTransactionIds.size(), notificationRowList.size(),
@@ -21,7 +21,7 @@ public class NotificationTableVerifications {
                 "Notification transaction IDs did not match the created transactions");
         SoftAssertions verifyNotificationTable = new SoftAssertions();
         notificationRowList.forEach(notificationRow -> {
-            verifyNotificationTable.assertThat(notificationRow.getId()).as("Notification ID").isNotBlank();
+            validateCommonFields(notificationRow, verifyNotificationTable);
             verifyNotificationTable.assertThat(notificationRow.getUserId()).as("User ID").isEqualTo(receiverId);
             verifyNotificationTable.assertThat(notificationRow.getTransactionId()).as("Transaction ID").isIn(expectedTransactionIds);
 
@@ -35,4 +35,5 @@ public class NotificationTableVerifications {
         });
         verifyNotificationTable.assertAll();
     }
+
 }

@@ -1,0 +1,9 @@
+[
+  {
+    "id": "KI-04",
+    "test_class": "api.tests.UserApiTests",
+    "test_method": "rejectsUpdatingAnotherUsersAccount",
+    "title": "Cross-user account update authorization",
+    "summary": "A logged-in user must not update another user's account; the test expects HTTP 401 and the current API response is HTTP 204."
+  }
+]

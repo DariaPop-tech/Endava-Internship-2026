@@ -2,20 +2,18 @@ package framework.databaseUtils.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
-@Data
+@Data 
+@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
-public class NotificationRow {
-    private String id;
-    private String uuid;
+public class NotificationRow extends CommonRowFields {
     private String userId;
     private String transactionId;
     private Boolean isRead;
     private String status;
     private String likeId;
     private String commentId;
-    private String createdAt;
-    private String modifiedAt;
 }

@@ -1,5 +1,6 @@
 package api.model.response;
 
+import com.google.gson.JsonArray;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -8,4 +9,5 @@ import lombok.NoArgsConstructor;
 public class CreateUserResponse {
     private transient int statusCode;
     private User user;
+    private JsonArray errors;
 }

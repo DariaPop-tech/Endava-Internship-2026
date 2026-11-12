@@ -2,11 +2,9 @@ package api.model.request;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.NoArgsConstructor;
-import net.bytebuddy.utility.RandomString;
+
 import org.apache.commons.lang3.RandomStringUtils;
 
-import java.util.Random;
 import java.util.UUID;
 
 @Data

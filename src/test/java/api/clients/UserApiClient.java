@@ -54,6 +54,18 @@ public class UserApiClient {
         }
     }
 
+    public int updateUserWithStatus(UpdateUserRequest request) {
+        APIResponse response = restClient.patch(
+                USERS_COLLECTION_PATH + "/" + request.getId(),
+                gson.toJson(request)
+        );
+        try {
+            return response.status();
+        } finally {
+            response.dispose();
+        }
+    }
+
     public int updateUserBalance(String userId, long balance) {
         UpdateUserBalanceRequest request = new UpdateUserBalanceRequest(balance);
         APIResponse response = restClient.patch(

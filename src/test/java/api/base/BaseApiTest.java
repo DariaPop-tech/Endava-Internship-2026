@@ -15,16 +15,14 @@ import com.microsoft.playwright.APIRequestContext;
 import com.microsoft.playwright.Playwright;
 import framework.apiConfigs.GraphQlClient;
 import framework.apiConfigs.RestClient;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 
 import java.util.Map;
 
 public class BaseApiTest {
 
-    protected static Playwright playwright;
+    protected Playwright playwright;
     protected APIRequestContext request;
     protected GraphQlClient graphQl;
     protected RestClient restClient;
@@ -39,14 +37,9 @@ public class BaseApiTest {
     protected LikeApiClient likeApi;
     protected CommentApiClient commentApi;
 
-    @BeforeAll
-    static void beforeAll() {
-        playwright = Playwright.create();
-
-    }
-
     @BeforeEach
     public void setup() {
+        playwright = Playwright.create();
         String baseUrl = System.getenv().getOrDefault(
                 "API_BASE_URL", "http://localhost:3001"
         );
@@ -82,11 +75,13 @@ public class BaseApiTest {
 
     @AfterEach
     public void tearDown() {
-        if (request != null) request.dispose();
-    }
-
-    @AfterAll
-    static void afterAll() {
-        if (playwright != null) playwright.close();
+        try {
+            if (request != null) request.dispose();
+        } finally {
+            if (playwright != null) {
+                playwright.close();
+                playwright = null;
+            }
+        }
     }
 }
