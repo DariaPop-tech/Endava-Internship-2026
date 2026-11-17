@@ -7,6 +7,7 @@ import com.google.gson.Gson;
 
 import com.microsoft.playwright.APIResponse;
 import framework.apiConfigs.RestClient;
+import com.google.gson.JsonObject;
 
 public class TransactionApiClient {
     private static final String TRANSACTIONS_PATH = "/transactions";
@@ -36,6 +37,20 @@ public class TransactionApiClient {
                     gson.fromJson(response.text(), CreateTransactionResponse.class);
             transactionResponse.setStatusCode(response.status());
             return transactionResponse;
+        } finally {
+            response.dispose();
+        }
+    }
+
+    public int updateTransactionRequestStatus(String transactionId, String requestStatus) {
+        JsonObject requestBody = new JsonObject();
+        requestBody.addProperty("requestStatus", requestStatus);
+        APIResponse response = restClient.patch(
+                TRANSACTIONS_PATH + "/" + transactionId,
+                gson.toJson(requestBody)
+        );
+        try {
+            return response.status();
         } finally {
             response.dispose();
         }

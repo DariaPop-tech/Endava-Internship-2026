@@ -23,6 +23,7 @@ import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Tag("integration")
@@ -111,6 +112,42 @@ public class UserApiTests extends BaseApiTest {
     }
 
     @Tag("API-Tests")
+    @Tag("known-issue")
+    @Test
+    void rejectsCreateUserWithMalformedEmail() {
+        CreateUserRequest createUserRequest = new CreateUserRequest();
+        createUserRequest.setEmail("invalid-email");
+
+        CreateUserResponse createUserResponse = userApi.createUser(createUserRequest);
+
+        assertEquals(422, createUserResponse.getStatusCode(),
+                "Expected validation failure for a malformed email");
+        assertNull(createUserResponse.getUser(),
+                "A user should not be created when the email is malformed");
+        assertThat(createUserResponse.getErrors())
+                .as("Top-level validation errors")
+                .isNotNull()
+                .hasSize(1);
+
+        var nestedErrors = createUserResponse.getErrors().get(0).getAsJsonObject()
+                .getAsJsonArray("nestedErrors");
+        assertThat(nestedErrors)
+                .as("Nested validation errors for malformed email")
+                .isNotNull()
+                .hasSize(1);
+
+        var emailError = nestedErrors.get(0).getAsJsonObject();
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(emailError.get("param").getAsString())
+                .as("Invalid field")
+                .isEqualTo("email");
+        softly.assertThat(emailError.get("location").getAsString())
+                .as("Validation error location")
+                .isEqualTo("body");
+        softly.assertAll();
+    }
+
+    @Tag("API-Tests")
     @Test
     void rejectsUserUpdateWhenNoUpdatableFieldIsProvided() {
         CreateUserRequest createUserRequest = new CreateUserRequest();
@@ -142,6 +179,202 @@ public class UserApiTests extends BaseApiTest {
                 "Expected exactly one database row for the newly created user");
         UserTableValidations.validateTableRows(
                 userRows.get(0), createUserRequest, createUserRequest.getBalance());
+    }
+
+    @Tag("API-Tests")
+    @Test
+    void updatesOwnAccountBalanceAndPersistsIt() {
+        CreateUserRequest createUserRequest = new CreateUserRequest();
+        CreateUserResponse createUserResponse = userApi.createUser(createUserRequest);
+
+        assertEquals(HttpStatus.CREATED.getCode(), createUserResponse.getStatusCode(),
+                "Incorrect account creation status code");
+        assertNotNull(createUserResponse.getUser(), "Created account was not returned");
+
+        LoginResponse loginResponse = loginApi.login(
+                createUserRequest.getUsername(), createUserRequest.getPassword());
+        assertEquals(HttpStatus.OK.getCode(), loginResponse.getStatusCode(),
+                "Incorrect login status code");
+        assertNotNull(loginResponse.getUser(), "Login response did not contain a user");
+        assertEquals(createUserResponse.getUser().getId(), loginResponse.getUser().getId(),
+                "Logged-in user did not match the newly created account");
+
+        long updatedBalance = 2500L;
+        int updateStatus = userApi.updateUserBalance(
+                createUserResponse.getUser().getId(), updatedBalance);
+        assertEquals(HttpStatus.NO_CONTENT.getCode(), updateStatus,
+                "Incorrect balance update status code");
+
+        LoginResponse updatedLoginResponse = loginApi.login(
+                createUserRequest.getUsername(), createUserRequest.getPassword());
+        assertEquals(HttpStatus.OK.getCode(), updatedLoginResponse.getStatusCode(),
+                "Incorrect status code when reloading the updated account");
+        assertNotNull(updatedLoginResponse.getUser(),
+                "Updated account was not returned after logging in again");
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(updatedLoginResponse.getUser().getId())
+                .as("User ID after reloading the account")
+                .isEqualTo(createUserResponse.getUser().getId());
+        softly.assertThat(updatedLoginResponse.getUser().getBalance())
+                .as("Persisted balance after reloading the account")
+                .isEqualTo(updatedBalance);
+        softly.assertAll();
+    }
+
+    static Stream<Arguments> updatedFirstNames() {
+        return Stream.of(
+                Arguments.of("UpdatedAda"),
+                Arguments.of("UpdatedGrace")
+        );
+    }
+
+    static Stream<Arguments> privacyLevels() {
+        return Stream.of(
+                Arguments.of("public"),
+                Arguments.of("private"),
+                Arguments.of("contacts")
+        );
+    }
+
+    static Stream<Arguments> invalidPrivacyLevels() {
+        return Stream.of(
+                Arguments.of("friends"),
+                Arguments.of("unlisted")
+        );
+    }
+
+    @Tag("API-Tests")
+    @ParameterizedTest(name = "persists updated first name {0}")
+    @MethodSource("updatedFirstNames")
+    void updatesOwnFirstNameAndPersistsIt(String updatedFirstName) {
+        CreateUserRequest createUserRequest = new CreateUserRequest();
+        CreateUserResponse createUserResponse = userApi.createUser(createUserRequest);
+
+        assertEquals(HttpStatus.CREATED.getCode(), createUserResponse.getStatusCode(),
+                "Incorrect account creation status code");
+        assertNotNull(createUserResponse.getUser(), "Created account was not returned");
+
+        LoginResponse loginResponse = loginApi.login(
+                createUserRequest.getUsername(), createUserRequest.getPassword());
+        assertEquals(HttpStatus.OK.getCode(), loginResponse.getStatusCode(),
+                "Incorrect login status code");
+        assertNotNull(loginResponse.getUser(), "Login response did not contain a user");
+        assertEquals(createUserResponse.getUser().getId(), loginResponse.getUser().getId(),
+                "Logged-in user did not match the newly created account");
+
+        UpdateUserRequest updateUserRequest = new UpdateUserRequest();
+        updateUserRequest.setId(createUserResponse.getUser().getId());
+        updateUserRequest.setFirstName(updatedFirstName);
+
+        int updateStatus = userApi.updateUserWithStatus(updateUserRequest);
+        assertEquals(HttpStatus.NO_CONTENT.getCode(), updateStatus,
+                "Incorrect first-name update status code");
+
+        LoginResponse updatedLoginResponse = loginApi.login(
+                createUserRequest.getUsername(), createUserRequest.getPassword());
+        assertEquals(HttpStatus.OK.getCode(), updatedLoginResponse.getStatusCode(),
+                "Incorrect status code when reloading the updated account");
+        assertNotNull(updatedLoginResponse.getUser(),
+                "Updated account was not returned after logging in again");
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(updatedLoginResponse.getUser().getId())
+                .as("User ID after reloading the account")
+                .isEqualTo(createUserResponse.getUser().getId());
+        softly.assertThat(updatedLoginResponse.getUser().getFirstName())
+                .as("Persisted first name after reloading the account")
+                .isEqualTo(updatedFirstName);
+        softly.assertAll();
+    }
+
+    @Tag("API-Tests")
+    @ParameterizedTest(name = "persists privacy level {0}")
+    @MethodSource("privacyLevels")
+    void updatesOwnDefaultPrivacyLevelAndPersistsIt(String privacyLevel) {
+        CreateUserRequest createUserRequest = new CreateUserRequest();
+        CreateUserResponse createUserResponse = userApi.createUser(createUserRequest);
+
+        assertEquals(HttpStatus.CREATED.getCode(), createUserResponse.getStatusCode(),
+                "Incorrect account creation status code");
+        assertNotNull(createUserResponse.getUser(), "Created account was not returned");
+
+        LoginResponse loginResponse = loginApi.login(
+                createUserRequest.getUsername(), createUserRequest.getPassword());
+        assertEquals(HttpStatus.OK.getCode(), loginResponse.getStatusCode(),
+                "Incorrect login status code");
+        assertNotNull(loginResponse.getUser(), "Login response did not contain a user");
+        assertEquals(createUserResponse.getUser().getId(), loginResponse.getUser().getId(),
+                "Logged-in user did not match the newly created account");
+
+        UpdateUserRequest updateUserRequest = new UpdateUserRequest();
+        updateUserRequest.setId(createUserResponse.getUser().getId());
+        updateUserRequest.setDefaultPrivacyLevel(privacyLevel);
+
+        int updateStatus = userApi.updateUserWithStatus(updateUserRequest);
+        assertEquals(HttpStatus.NO_CONTENT.getCode(), updateStatus,
+                "Incorrect default-privacy-level update status code");
+
+        LoginResponse updatedLoginResponse = loginApi.login(
+                createUserRequest.getUsername(), createUserRequest.getPassword());
+        assertEquals(HttpStatus.OK.getCode(), updatedLoginResponse.getStatusCode(),
+                "Incorrect status code when reloading the updated account");
+        assertNotNull(updatedLoginResponse.getUser(),
+                "Updated account was not returned after logging in again");
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(updatedLoginResponse.getUser().getId())
+                .as("User ID after reloading the account")
+                .isEqualTo(createUserResponse.getUser().getId());
+        softly.assertThat(updatedLoginResponse.getUser().getDefaultPrivacyLevel())
+                .as("Persisted default privacy level after reloading the account")
+                .isEqualTo(privacyLevel);
+        softly.assertAll();
+    }
+
+    @Tag("API-Tests")
+    @ParameterizedTest(name = "rejects invalid privacy level {0}")
+    @MethodSource("invalidPrivacyLevels")
+    void rejectsInvalidDefaultPrivacyLevelAndPreservesExistingValue(String privacyLevel) {
+        CreateUserRequest createUserRequest = new CreateUserRequest();
+        CreateUserResponse createUserResponse = userApi.createUser(createUserRequest);
+
+        assertEquals(HttpStatus.CREATED.getCode(), createUserResponse.getStatusCode(),
+                "Incorrect account creation status code");
+        assertNotNull(createUserResponse.getUser(), "Created account was not returned");
+
+        LoginResponse loginResponse = loginApi.login(
+                createUserRequest.getUsername(), createUserRequest.getPassword());
+        assertEquals(HttpStatus.OK.getCode(), loginResponse.getStatusCode(),
+                "Incorrect login status code");
+        assertNotNull(loginResponse.getUser(), "Login response did not contain a user");
+        assertEquals(createUserResponse.getUser().getId(), loginResponse.getUser().getId(),
+                "Logged-in user did not match the newly created account");
+        String originalPrivacyLevel = loginResponse.getUser().getDefaultPrivacyLevel();
+
+        UpdateUserRequest updateUserRequest = new UpdateUserRequest();
+        updateUserRequest.setId(createUserResponse.getUser().getId());
+        updateUserRequest.setDefaultPrivacyLevel(privacyLevel);
+
+        int updateStatus = userApi.updateUserWithStatus(updateUserRequest);
+        assertEquals(422, updateStatus,
+                "An unsupported default privacy level should be rejected");
+
+        LoginResponse reloadedLoginResponse = loginApi.login(
+                createUserRequest.getUsername(), createUserRequest.getPassword());
+        assertEquals(HttpStatus.OK.getCode(), reloadedLoginResponse.getStatusCode(),
+                "Incorrect status code when reloading the account");
+        assertNotNull(reloadedLoginResponse.getUser(),
+                "Account was not returned after the rejected update");
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(reloadedLoginResponse.getUser().getId())
+                .as("User ID after rejected update")
+                .isEqualTo(createUserResponse.getUser().getId());
+        softly.assertThat(reloadedLoginResponse.getUser().getDefaultPrivacyLevel())
+                .as("Default privacy level after rejected update")
+                .isEqualTo(originalPrivacyLevel);
+        softly.assertAll();
     }
 
     @Test

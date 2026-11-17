@@ -19,7 +19,10 @@ public class NotificationApiClient {
     public NotificationsResponse getNotifications() {
         APIResponse response = restClient.get(NOTIFICATIONS_PATH);
         try {
-            return gson.fromJson(response.text(), NotificationsResponse.class);
+            NotificationsResponse notificationsResponse =
+                    gson.fromJson(response.text(), NotificationsResponse.class);
+            notificationsResponse.setStatusCode(response.status());
+            return notificationsResponse;
         } finally {
             response.dispose();
         }

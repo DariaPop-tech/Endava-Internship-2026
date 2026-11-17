@@ -1,0 +1,4 @@
+testName,recipient,amount,note
+userCanReturnToTransactionsAfterPayment,Darrel,25,Lunch payment
+userRemainsOnTransactionPageAfterPayment,Darrel,50,Dinner payment
+userCanStartAnotherTransactionAfterPayment,Darrel,75,Shared expenses

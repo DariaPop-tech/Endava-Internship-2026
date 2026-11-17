@@ -5,5 +5,12 @@
     "test_method": "rejectsUpdatingAnotherUsersAccount",
     "title": "Cross-user account update authorization",
     "summary": "A logged-in user must not update another user's account; the test expects HTTP 401 and the current API response is HTTP 204."
+  },
+  {
+    "id": "KI-05",
+    "test_class": "api.tests.UserApiTests",
+    "test_method": "rejectsCreateUserWithMalformedEmail",
+    "title": "Malformed email accepted during signup",
+    "summary": "Signup should reject a malformed email with HTTP 422, but the current API returns HTTP 201 and creates the user."
   }
 ]

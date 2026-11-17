@@ -65,6 +65,13 @@ public class HomePage extends CommonPage {
         return newTransactionPage;
     }
 
+    public NewTransactionPage createTransaction(String recipient, String amount, String note) {
+        NewTransactionPage transactionPage = navigateToNewTransaction();
+        transactionPage.selectUser(recipient);
+        transactionPage.pay(amount, note);
+        return transactionPage;
+    }
+
     public void navigateHome() {
         homeLink.click();
         transactionList.waitFor();
@@ -95,4 +102,3 @@ public class HomePage extends CommonPage {
     }
 
 }
-
