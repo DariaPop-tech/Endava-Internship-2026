@@ -1,37 +1,34 @@
 package ui.tests;
 
-import framework.config.ConfigManager;
-import org.junit.jupiter.api.Test;
-import ui.base.BaseTest;
-import ui.pages.HomePage;
-import ui.pages.LoginPage;
-import ui.pages.NewTransactionPage;
-import ui.pages.TransactionDetailPage;
-
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+
+import framework.data.DataManager;
+import ui.base.BaseTest;
+import ui.pages.HomePage;
+import ui.pages.NewTransactionPage;
+import ui.pages.TransactionDetailPage;
 
 class TransactionTest extends BaseTest {
+    private static final String TRANSACTION_TEST_DATA_FILE = "transactions.csv";
+    private static final String AMOUNT_COLUMN = "amount";
+    private static final String EXPECTED_AMOUNT_COLUMN = "expectedAmount";
 
     @Test
     void userCanFindCreatedTransactionInMine() {
-        LoginPage loginPage = new LoginPage();
-        loginPage.init(page);
-
-        loginPage.openLoginPage(ConfigManager.get("base.url"));
-
-        HomePage homePage = loginPage.login(
-                ConfigManager.get("login.username"),
-                ConfigManager.get("login.password")
+        HomePage homePage = loginWithConfiguredUser();
+        Map<String, String> testData = DataManager.getData(
+                "userCanFindCreatedTransactionInMine",
+                TRANSACTION_TEST_DATA_FILE
         );
-
-        String amount = "5";
         String note = "UI test transaction " + UUID.randomUUID();
 
         NewTransactionPage newTransactionPage = homePage.navigateToNewTransaction();
         newTransactionPage.selectFirstUser();
-        newTransactionPage.pay(amount, note);
+        newTransactionPage.pay(testData.get(AMOUNT_COLUMN), note);
 
         homePage.navigateHome();
         homePage.selectMineTab();
@@ -42,22 +39,13 @@ class TransactionTest extends BaseTest {
                 "Transaction detail should be visible");
         assertTrue(transactionDetailPage.hasNote(note),
                 "Transaction note should match the created transaction");
-        assertTrue(transactionDetailPage.hasAmount("$5.00"),
+        assertTrue(transactionDetailPage.hasAmount(testData.get(EXPECTED_AMOUNT_COLUMN)),
                 "Transaction amount should match the created transaction");
     }
 
     @Test
     void userCanCommentOnTransaction() {
-        LoginPage loginPage = new LoginPage();
-        loginPage.init(page);
-
-        loginPage.openLoginPage(ConfigManager.get("base.url"));
-
-        HomePage homePage = loginPage.login(
-                ConfigManager.get("login.username"),
-                ConfigManager.get("login.password")
-        );
-
+        HomePage homePage = loginWithConfiguredUser();
         TransactionDetailPage transactionDetailPage = homePage.openFirstTransaction();
         String comment = "UI test comment " + UUID.randomUUID();
 

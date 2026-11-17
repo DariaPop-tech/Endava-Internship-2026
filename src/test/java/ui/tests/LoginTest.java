@@ -1,44 +1,40 @@
 package ui.tests;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
-import framework.config.ConfigManager;
+import framework.data.DataManager;
 import ui.base.BaseTest;
 import ui.pages.HomePage;
 import ui.pages.LoginPage;
 
 class LoginTest extends BaseTest {
+    private static final String LOGIN_TEST_DATA_FILE = "login.csv";
+    private static final String USERNAME_COLUMN = "username";
+    private static final String PASSWORD_COLUMN = "password";
 
     @Test
     void userCanLoginSuccessfully() {
-        LoginPage loginPage = new LoginPage();
-        loginPage.init(page);
+        HomePage homePage = loginWithConfiguredUser();
 
-        loginPage.openLoginPage(ConfigManager.get("base.url"));
+        assertTrue(homePage.isHomePageVisible(),
+                "Transaction list should be visible after successful login");
 
-        HomePage homePage = loginPage.login(
-                ConfigManager.get("login.username"),
-                ConfigManager.get("login.password")
-        );
-
-        assertTrue( homePage.isHomePageVisible(),
-                "Transaction list should be visible after successful login neaparat"
-        );
-
-        assertTrue( homePage.isLogoutButtonVisible(),
-                "Logout button should be visible after successful login"
-        );
+        assertTrue(homePage.isLogoutButtonVisible(),
+                "Logout button should be visible after successful login");
     }
 
     @Test
     void userCannotLoginWithInvalidCredentials() {
-        LoginPage loginPage = new LoginPage();
-        loginPage.init(page);
-
-        loginPage.openLoginPage(ConfigManager.get("base.url"));
-        loginPage.enterUsername("invalid-user");
-        loginPage.enterPassword("invalid-password");
+        Map<String, String> testData = DataManager.getData(
+                "userCannotLoginWithInvalidCredentials",
+                LOGIN_TEST_DATA_FILE
+        );
+        LoginPage loginPage = openLoginPage();
+        loginPage.enterUsername(testData.get(USERNAME_COLUMN));
+        loginPage.enterPassword(testData.get(PASSWORD_COLUMN));
         loginPage.clickLogin();
 
         assertTrue(loginPage.isInvalidCredentialsMessageVisible(),

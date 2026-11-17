@@ -11,7 +11,7 @@ public class NewTransactionPage {
     private Locator amountInput;
     private Locator noteInput;
     private Locator payButton;
-    private Locator paymentConfirmation;
+    private Locator returnToTransactionsButton;
     private Locator createAnotherTransactionButton;
 
     public void init(Page page) {
@@ -21,7 +21,8 @@ public class NewTransactionPage {
         amountInput = page.locator("[data-test='transaction-create-amount-input'] input");
         noteInput = page.locator("[data-test='transaction-create-description-input'] input");
         payButton = page.locator("[data-test='transaction-create-submit-payment']");
-        paymentConfirmation = page.locator("[data-test='new-transaction-return-to-transactions']");
+        returnToTransactionsButton =
+                page.locator("[data-test='new-transaction-return-to-transactions']");
         createAnotherTransactionButton =
                 page.locator("[data-test='new-transaction-create-another-transaction']");
     }
@@ -41,7 +42,19 @@ public class NewTransactionPage {
         amountInput.fill(amount);
         noteInput.fill(note);
         payButton.click();
-        paymentConfirmation.waitFor();
+        returnToTransactionsButton.waitFor();
+    }
+
+    public boolean isReturnToTransactionsVisible() {
+        return returnToTransactionsButton.isVisible();
+    }
+
+    public boolean isCreateAnotherTransactionVisible() {
+        return createAnotherTransactionButton.isVisible();
+    }
+
+    public boolean isOnTransactionPage() {
+        return page.url().contains("transaction");
     }
 
     public boolean isReturnToTransactionsVisible() {
