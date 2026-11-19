@@ -57,15 +57,4 @@ public class NewTransactionPage {
         return page.url().contains("transaction");
     }
 
-    public boolean isReturnToTransactionsVisible() {
-        return paymentConfirmation.isVisible();
-    }
-
-    public boolean isCreateAnotherTransactionVisible() {
-        return createAnotherTransactionButton.isVisible();
-    }
-
-    public boolean isOnTransactionPage() {
-        return page.url().contains("transaction");
-    }
 }
