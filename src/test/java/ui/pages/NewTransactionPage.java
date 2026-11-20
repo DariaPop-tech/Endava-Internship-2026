@@ -56,4 +56,5 @@ public class NewTransactionPage {
     public boolean isOnTransactionPage() {
         return page.url().contains("transaction");
     }
+
 }

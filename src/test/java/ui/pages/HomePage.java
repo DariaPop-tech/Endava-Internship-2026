@@ -1,10 +1,12 @@
 package ui.pages;
 
+import api.model.response.LoginResponse;
+import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 
-public class HomePage {
+public class HomePage extends CommonPage {
 
     private Page page;
 
@@ -16,6 +18,14 @@ public class HomePage {
     private Locator homeLink;
     private Locator mineTab;
     private Locator transactions;
+
+    public HomePage() {
+
+    }
+
+    public HomePage(BrowserContext context, Page page, LoginResponse loginResponse) {
+        super(context, page, loginResponse);
+    }
 
     public void init(Page page) {
         this.page = page;
@@ -29,6 +39,10 @@ public class HomePage {
         transactionList.isVisible();
     }
 
+    public void init() {
+        init(page);
+    }
+
     public boolean isLogoutButtonVisible() {
         return logoutButton.isVisible();
     }
@@ -37,7 +51,7 @@ public class HomePage {
         return transactionList.isVisible();
     }
 
-    public MyAccountPage navigateToMyAccount(){
+    public MyAccountPage navigateToMyAccount() {
         myAccountLink.click();
         MyAccountPage myAccountPage = new MyAccountPage();
         myAccountPage.init(page);
@@ -88,4 +102,3 @@ public class HomePage {
     }
 
 }
-
