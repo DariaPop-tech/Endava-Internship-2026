@@ -136,7 +136,8 @@
     "vite-plugin-eslint": "^1.8.1",
     "vite-plugin-istanbul": "^4.1.0",
     "vitest": "^3.2.4",
-    "wait-on": "^8.0.3"
+    "wait-on": "^8.0.3",
+    "yarn": "^1.22.22"
   },
   "scripts": {
     "dev": "cross-env NODE_ENV=development concurrently yarn:start:react yarn:start:api:watch",
@@ -194,7 +195,7 @@
     "postinstall": "husky install && patch-package"
   },
   "engines": {
-    "node": "^22.0.0 || ^24.0.0 || ^25.0.0"
+    "node": "^22.0.0 || ^24.0.0 || ^25.0.0 || ^26.0.0"
   },
   "husky": {
     "hooks": {
@@ -232,3 +233,4 @@
   },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }
+
