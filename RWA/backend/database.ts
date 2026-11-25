@@ -65,6 +65,7 @@ import {
   isCommentNotification,
 } from "../src/utils/transactionUtils";
 import { DbSchema } from "../src/models/db-schema";
+import { databaseAdapter } from "./databaseAdapter";
 
 export type TDatabase = {
   users: User[];
@@ -91,6 +92,9 @@ const adapter = new FileSync<DbSchema>(databaseFile);
 
 const db = low(adapter);
 
+// Start with the SQLite mirror identical to the JSON file loaded at startup
+databaseAdapter.seed(db.getState());
+
 export const seedDatabase = () => {
   const testSeed = JSON.parse(
     fs.readFileSync(path.join(process.cwd(), "data", "database-seed.json"), "utf-8")
@@ -98,6 +102,7 @@ export const seedDatabase = () => {
 
   // seed database with test data
   db.setState(testSeed).write();
+  databaseAdapter.seed(testSeed);
   return;
 };
 
@@ -199,12 +204,15 @@ export const createUser = (userDetails: Partial<User>): User => {
 
 const saveUser = (user: User) => {
   db.get(USER_TABLE).push(user).write();
+  databaseAdapter.create("users", user);
 };
 
 export const updateUserById = (userId: string, edits: Partial<User>) => {
   const user = getUserById(userId);
+  const updatedUser = { ...user, ...edits };
 
   db.get(USER_TABLE).find(user).assign(edits).write();
+  databaseAdapter.update("users", updatedUser);
 };
 
 // Contact
@@ -219,6 +227,7 @@ export const getContactsByUserId = (userId: string): Contact[] => getContactsBy(
 
 export const createContact = (contact: Contact) => {
   db.get(CONTACT_TABLE).push(contact).write();
+  databaseAdapter.create("contacts", contact);
 
   // manual lookup after create
   return getContactBy("id", contact.id);
@@ -228,6 +237,7 @@ export const removeContactById = (contactId: string) => {
   const contact = getContactBy("id", contactId);
 
   db.get(CONTACT_TABLE).remove(contact).write();
+  databaseAdapter.delete("contacts", contactId);
 };
 
 export const createContactForUser = (userId: string, contactUserId: string) => {
@@ -257,6 +267,7 @@ export const getBankAccountsBy = (key: string, value: any) =>
 
 export const createBankAccount = (bankaccount: BankAccount) => {
   db.get(BANK_ACCOUNT_TABLE).push(bankaccount).write();
+  databaseAdapter.create("bankAccounts", bankaccount);
 
   // manual lookup after create
   return getBankAccountBy("id", bankaccount.id);
@@ -283,10 +294,15 @@ export const createBankAccountForUser = (userId: string, accountDetails: Partial
 };
 
 export const removeBankAccountById = (bankAccountId: string) => {
+  const account = getBankAccountById(bankAccountId);
+  const updatedAccount = { ...account, isDeleted: true };
+
   db.get(BANK_ACCOUNT_TABLE)
     .find({ id: bankAccountId })
     .assign({ isDeleted: true }) // soft delete
     .write();
+
+  databaseAdapter.update("bankAccounts", updatedAccount);
 };
 
 // Bank Transfer
@@ -319,6 +335,7 @@ export const createBankTransfer = (bankTransferDetails: BankTransferPayload) => 
 /* istanbul ignore next */
 const saveBankTransfer = (bankTransfer: BankTransfer): BankTransfer => {
   db.get(BANK_TRANSFER_TABLE).push(bankTransfer).write();
+  databaseAdapter.create("bankTransfers", bankTransfer);
 
   // manual lookup after banktransfer created
   return getBankTransferBy("id", bankTransfer.id);
@@ -570,6 +587,7 @@ export const createTransaction = (
 
 const saveTransaction = (transaction: Transaction): Transaction => {
   db.get(TRANSACTION_TABLE).push(transaction).write();
+  databaseAdapter.create("transactions", transaction);
 
   // manual lookup after transaction created
   return getTransactionBy("id", transaction.id);
@@ -594,7 +612,9 @@ export const updateTransactionById = (transactionId: string, edits: Partial<Tran
     );
   }
 
+  const updatedTransaction = { ...transaction, ...edits };
   db.get(TRANSACTION_TABLE).find(transaction).assign(edits).write();
+  databaseAdapter.update("transactions", updatedTransaction);
 };
 
 // Likes
@@ -637,6 +657,7 @@ export const createLikes = (userId: string, transactionId: string) => {
 
 const saveLike = (like: Like): Like => {
   db.get(LIKE_TABLE).push(like).write();
+  databaseAdapter.create("likes", like);
 
   // manual lookup after like created
   return getLikeById(like.id);
@@ -684,6 +705,7 @@ export const createComments = (userId: string, transactionId: string, content: s
 
 const saveComment = (comment: Comment): Comment => {
   db.get(COMMENT_TABLE).push(comment).write();
+  databaseAdapter.create("comments", comment);
 
   // manual lookup after comment created
   return getCommentById(comment.id);
@@ -762,6 +784,7 @@ export const createCommentNotification = (
 
 const saveNotification = (notification: NotificationType) => {
   db.get(NOTIFICATION_TABLE).push(notification).write();
+  databaseAdapter.create("notifications", notification);
 };
 
 export const createNotifications = (userId: string, notifications: NotificationPayloadType[]) =>
@@ -784,8 +807,10 @@ export const updateNotificationById = (
   edits: Partial<NotificationType>
 ) => {
   const notification = getNotificationBy("id", notificationId);
+  const updatedNotification = { ...notification, ...edits };
 
   db.get(NOTIFICATION_TABLE).find(notification).assign(edits).write();
+  databaseAdapter.update("notifications", updatedNotification);
 };
 
 export const formatNotificationForApiResponse = (
