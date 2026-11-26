@@ -8,6 +8,7 @@ import io.cucumber.java.en.When;
 import org.assertj.core.api.SoftAssertions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class LoginApiSteps {
 
@@ -44,5 +45,29 @@ public class LoginApiSteps {
               .as("Password")
               .isNotNull();
         softly.assertAll();
+    }
+
+    @Then("the API response contains the user balance {int}")
+    public void apiResponseContainsUserBalance(int expectedBalance) {
+        assertEquals(expectedBalance,
+                CucumberHooks.api.getLoginResponse().getUser().getBalance(),
+                "Incorrect balance returned");
+    }
+
+    @When("the client calls list bank accounts API")
+    public void clientCallsListBankAccountsApi() {
+        CucumberHooks.api.setListBankAccountResponse(
+                CucumberHooks.api.listBankAccounts()
+        );
+    }
+
+    @Then("the bank accounts response contains bank accounts data")
+    public void bankAccountsResponseContainsBankAccountsData() {
+        assertNotNull(CucumberHooks.api.getListBankAccountResponse(),
+                "Bank accounts response should not be null");
+        assertNotNull(CucumberHooks.api.getListBankAccountResponse().getData(),
+                "Bank accounts response data should not be null");
+        assertNotNull(CucumberHooks.api.getListBankAccountResponse().getData().getListBankAccount(),
+                "Bank accounts list should not be null");
     }
 }
