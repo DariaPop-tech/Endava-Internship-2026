@@ -29,4 +29,28 @@ public class CucumberHooks {
     public void afterApiScenario() {
         api.stop();
     }
+
+    @Before("@database")
+    public void beforeDatabaseScenario() {
+        api.start();
+        api.startDatabase();
+    }
+
+    @After("@database")
+    public void afterDatabaseScenario() {
+        api.stopDatabase();
+        api.stop();
+    }
+
+    @Before("@hybrid")
+    public void beforeHybridScenario() {
+        api.start();
+        ui.start();
+    }
+
+    @After("@hybrid")
+    public void afterHybridScenario() {
+        ui.stop();
+        api.stop();
+    }
 }
