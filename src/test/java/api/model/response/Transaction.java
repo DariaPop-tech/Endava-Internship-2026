@@ -15,6 +15,7 @@ public class Transaction {
     private String receiverId;
     private String senderId;
     private String status;
+    private String requestStatus;
     private String createdAt;
     private String modifiedAt;
 }

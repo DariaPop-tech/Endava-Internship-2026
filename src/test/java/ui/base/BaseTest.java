@@ -4,12 +4,16 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Tracing;
 import framework.browser.BrowserManager;
+import framework.config.ConfigManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+import ui.pages.HomePage;
+import ui.pages.LoginPage;
 
 @ExtendWith(TestResultWatcher.class)
 public abstract class BaseTest {
@@ -40,6 +44,21 @@ public abstract class BaseTest {
         );
 
         tracingStarted = true;
+    }
+
+    protected LoginPage openLoginPage() {
+        LoginPage loginPage = new LoginPage();
+        loginPage.init(page);
+        loginPage.openLoginPage(ConfigManager.get("base.url"));
+        return loginPage;
+    }
+
+    protected HomePage loginWithConfiguredUser() {
+        LoginPage loginPage = openLoginPage();
+        return loginPage.login(
+                ConfigManager.get("login.username"),
+                ConfigManager.get("login.password")
+        );
     }
 
     void saveFailureArtifacts(String testName) {

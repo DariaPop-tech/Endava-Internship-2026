@@ -14,6 +14,10 @@ public class HomePage extends CommonPage {
     private Locator logoutButton;
     private Locator transactionList;
     private Locator myAccountLink;
+    private Locator newTransactionButton;
+    private Locator homeLink;
+    private Locator mineTab;
+    private Locator transactions;
 
     public HomePage() {
 
@@ -28,6 +32,10 @@ public class HomePage extends CommonPage {
         logoutButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Logout"));
         transactionList = page.locator("//div[@data-test='transaction-list']");
         myAccountLink = page.getByRole(AriaRole.LINK, new Page.GetByRoleOptions().setName("My Account"));
+        newTransactionButton = page.locator("[data-test='nav-top-new-transaction']");
+        homeLink = page.locator("[data-test='sidenav-home']");
+        mineTab = page.locator("[data-test='nav-personal-tab']");
+        transactions = page.locator("[data-test^='transaction-item-']");
         transactionList.isVisible();
     }
 
@@ -56,8 +64,47 @@ public class HomePage extends CommonPage {
         return myAccountPage;
     }
 
+    public NewTransactionPage navigateToNewTransaction() {
+        newTransactionButton.click();
+        NewTransactionPage newTransactionPage = new NewTransactionPage();
+        newTransactionPage.init(page);
+        return newTransactionPage;
+    }
+
+    public NewTransactionPage createTransaction(String recipient, String amount, String note) {
+        NewTransactionPage transactionPage = navigateToNewTransaction();
+        transactionPage.selectUser(recipient);
+        transactionPage.pay(amount, note);
+        return transactionPage;
+    }
+
+    public void navigateHome() {
+        homeLink.click();
+        transactionList.waitFor();
+    }
+
+    public void selectMineTab() {
+        mineTab.click();
+    }
+
+    public TransactionDetailPage openTransaction(String note) {
+        transactions
+                .filter(new Locator.FilterOptions().setHasText(note))
+                .click();
+
+        TransactionDetailPage transactionDetailPage = new TransactionDetailPage();
+        transactionDetailPage.init(page);
+        transactionDetailPage.waitForTransactionDetail();
+        return transactionDetailPage;
+    }
+
+    public TransactionDetailPage openFirstTransaction() {
+        transactions.first().click();
+
+        TransactionDetailPage transactionDetailPage = new TransactionDetailPage();
+        transactionDetailPage.init(page);
+        transactionDetailPage.waitForTransactionDetail();
+        return transactionDetailPage;
+    }
+
 }
-
-
-
-

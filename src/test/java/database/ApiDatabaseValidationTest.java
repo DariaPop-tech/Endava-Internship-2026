@@ -1,5 +1,19 @@
 package database;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import com.google.gson.JsonParser;
+import com.microsoft.playwright.APIResponse;
+
 import api.base.BaseApiTest;
 import api.model.request.CommentRequest;
 import api.model.request.CreateBankAccountRequest;
@@ -12,21 +26,9 @@ import api.model.response.CreateTransactionResponse;
 import api.model.response.CreateUserResponse;
 import api.model.response.DeleteBankAccountResponse;
 import api.model.response.LoginResponse;
-import com.google.gson.JsonParser;
-import com.microsoft.playwright.APIResponse;
 import framework.apiConfigs.HttpStatus;
 import framework.sqlDatabase.support.DualDatabase;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Map;
-
 import static framework.sqlDatabase.utils.RowComparisonUtils.canonical;
-import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Every test changes data through the RWA API and then verifies the result in BOTH databases:
@@ -91,6 +93,77 @@ class ApiDatabaseValidationTest extends BaseApiTest {
     }
 
     @Test
+    @DisplayName("An invalid transaction creates no rows in either database")
+    void invalidTransactionCreationDoesNotChangeEitherDatabase() {
+        Account sender = newAccount(5000L);
+        Account receiver = newAccount(0L);
+        login(sender);
+
+        String[] affectedTables = {"transactions", "notifications", "banktransfers"};
+        Map<String, Long> jsonCountsBefore = new HashMap<>();
+        Map<String, Long> sqlCountsBefore = new HashMap<>();
+        for (String table : affectedTables) {
+            db.awaitTableInSync(table);
+            jsonCountsBefore.put(table, db.jsonCount(table));
+            sqlCountsBefore.put(table, db.sqlCount(table));
+        }
+
+        CreateTransactionResponse response = transactionApi.createTransaction(new CreateTransactionRequest(
+                "invalid", "25", "Invalid transaction type", sender.id(), receiver.id()));
+        assertThat(response.getStatusCode()).as("invalid transaction status")
+                .isEqualTo(422);
+
+        for (String table : affectedTables) {
+            db.awaitTableInSync(table);
+            assertThat(db.jsonCount(table)).as("JSON %s count", table).isEqualTo(jsonCountsBefore.get(table));
+            assertThat(db.sqlCount(table)).as("SQLite %s count", table).isEqualTo(sqlCountsBefore.get(table));
+        }
+
+        db.awaitRowInBoth("users", sender.id());
+        db.awaitRowInBoth("users", receiver.id());
+        db.assertFieldsInBoth("users", sender.id(), Map.of("balance", "5000"));
+        db.assertFieldsInBoth("users", receiver.id(), Map.of("balance", "0"));
+    }
+
+    @Test
+    @DisplayName("An invalid request status leaves both databases unchanged")
+    void invalidRequestStatusPatchLeavesBothDatabasesUnchanged() {
+        Account requester = newAccount(0L);
+        Account payer = newAccount(5000L);
+        login(requester);
+
+        CreateTransactionResponse created = transactionApi.createTransaction(new CreateTransactionRequest(
+                "request", "15", "Invalid request status test", requester.id(), payer.id()));
+        assertThat(created.getStatusCode()).as("create request status").isEqualTo(HttpStatus.OK.getCode());
+        String transactionId = created.getTransaction().getId();
+        db.awaitRowInBoth("transactions", transactionId);
+        db.assertFieldsInBoth("transactions", transactionId, Map.of(
+                "status", "pending",
+                "requestStatus", "pending"));
+        List<Map<String, Object>> requestNotifications =
+                db.awaitRowsInBoth("notifications", "transactionId", transactionId, 1);
+        assertThat(canonical(requestNotifications.get(0).get("status"))).isEqualTo("requested");
+
+        login(payer);
+        APIResponse rejected = restClient.patch(
+                "/transactions/" + transactionId, "{\"requestStatus\":\"not-a-status\"}");
+        assertThat(rejected.status()).as("invalid request status code").isEqualTo(422);
+        rejected.dispose();
+
+        db.awaitRowInBoth("transactions", transactionId);
+        db.assertFieldsInBoth("transactions", transactionId, Map.of(
+                "status", "pending",
+                "requestStatus", "pending"));
+        db.awaitRowInBoth("users", requester.id());
+        db.awaitRowInBoth("users", payer.id());
+        db.assertFieldsInBoth("users", requester.id(), Map.of("balance", "0"));
+        db.assertFieldsInBoth("users", payer.id(), Map.of("balance", "5000"));
+        List<Map<String, Object>> notifications = db.awaitRowsInBoth("notifications", "transactionId", transactionId, 1);
+        assertThat(canonical(notifications.get(0).get("status"))).isEqualTo("requested");
+        db.awaitRowsInBoth("banktransfers", "transactionId", transactionId, 0);
+    }
+
+    @Test
     @DisplayName("Updating a user is synced to SQLite")
     void updatedUserIsSyncedToBothDatabases() {
         Account account = newAccount(0L);
@@ -115,6 +188,62 @@ class ApiDatabaseValidationTest extends BaseApiTest {
                 "phoneNumber", "555-010-1234",
                 "defaultPrivacyLevel", "private",
                 "username", account.request().getUsername()));
+    }
+
+    @Test
+    @DisplayName("A transaction inherits the user's privacy default in both databases")
+    void transactionInheritsUserDefaultPrivacyInBothDatabases() {
+        Account sender = newAccount(10000L);
+        Account receiver = newAccount(0L);
+        login(sender);
+
+        UpdateUserRequest privacyUpdate = new UpdateUserRequest();
+        privacyUpdate.setId(sender.id());
+        privacyUpdate.setDefaultPrivacyLevel("private");
+        assertThat(userApi.updateUserWithStatus(privacyUpdate))
+                .as("update default privacy status")
+                .isEqualTo(HttpStatus.NO_CONTENT.getCode());
+
+        db.awaitRowInBoth("users", sender.id(), row -> "private".equals(row.get("defaultPrivacyLevel")));
+        db.assertFieldsInBoth("users", sender.id(), Map.of("defaultPrivacyLevel", "private"));
+
+        String transactionId = pay(sender, receiver, "25", "Private by default");
+        db.awaitRowInBoth("transactions", transactionId, row -> "private".equals(row.get("privacyLevel")));
+        db.assertFieldsInBoth("transactions", transactionId, Map.of("privacyLevel", "private"));
+    }
+
+    @Test
+    @DisplayName("An explicit transaction privacy level overrides the user default in both databases")
+    void explicitTransactionPrivacyOverridesUserDefaultInBothDatabases() {
+        Account sender = newAccount(10000L);
+        Account receiver = newAccount(0L);
+        login(sender);
+
+        UpdateUserRequest privacyUpdate = new UpdateUserRequest();
+        privacyUpdate.setId(sender.id());
+        privacyUpdate.setDefaultPrivacyLevel("private");
+        assertThat(userApi.updateUserWithStatus(privacyUpdate))
+                .as("update default privacy status")
+                .isEqualTo(HttpStatus.NO_CONTENT.getCode());
+        db.awaitRowInBoth("users", sender.id(), row -> "private".equals(row.get("defaultPrivacyLevel")));
+
+        String requestBody = "{\"transactionType\":\"payment\",\"amount\":\"25\","
+                + "\"description\":\"Explicit privacy override\","
+                + "\"receiverId\":\"" + receiver.id() + "\","
+                + "\"privacyLevel\":\"public\"}";
+        APIResponse created = restClient.post("/transactions", requestBody);
+        assertThat(created.status()).as("create transaction status").isEqualTo(HttpStatus.OK.getCode());
+        String transactionId = JsonParser.parseString(created.text())
+                .getAsJsonObject().getAsJsonObject("transaction").get("id").getAsString();
+        created.dispose();
+
+        db.awaitRowInBoth("transactions", transactionId, row -> "public".equals(row.get("privacyLevel")));
+        db.assertFieldsInBoth("transactions", transactionId, Map.of(
+                "senderId", sender.id(),
+                "receiverId", receiver.id(),
+                "amount", "2500",
+                "status", "complete",
+                "privacyLevel", "public"));
     }
 
    // ------  bank accounts
@@ -347,6 +476,31 @@ class ApiDatabaseValidationTest extends BaseApiTest {
 
         db.awaitRowInBoth("notifications", notificationId, row -> Boolean.TRUE.equals(row.get("isRead")));
         db.assertFieldsInBoth("notifications", notificationId, Map.of("isRead", "1"));
+    }
+
+    @Test
+    @DisplayName("An invalid notification read value changes neither database")
+    void invalidNotificationReadValueLeavesBothDatabasesUnchanged() {
+        Account sender = newAccount(10000L);
+        Account receiver = newAccount(0L);
+        login(sender);
+        String transactionId = pay(sender, receiver, "10", "Notification validation payment");
+
+        List<Map<String, Object>> notifications = db.awaitRowsInBoth("notifications", "transactionId", transactionId, 1);
+        String notificationId = canonical(notifications.get(0).get("id"));
+        db.assertFieldsInBoth("notifications", notificationId, Map.of(
+                "userId", receiver.id(),
+                "isRead", "0"));
+
+        login(receiver);
+        APIResponse rejected = restClient.patch(
+                "/notifications/" + notificationId, "{\"isRead\":\"not-a-boolean\"}");
+        assertThat(rejected.status()).as("invalid notification read status").isEqualTo(422);
+        rejected.dispose();
+
+        db.awaitRowInBoth("notifications", notificationId);
+        db.assertFieldsInBoth("notifications", notificationId, Map.of("isRead", "0"));
+        db.awaitRowsInBoth("notifications", "transactionId", transactionId, 1);
     }
 
     // ------ helpers
