@@ -13,7 +13,27 @@
 
 import fs from "fs";
 import path from "path";
-import sqlite3 from "sqlite3";
+
+type SqliteCallback = (error: Error | null) => void;
+type SqliteAllCallback = (error: Error | null, rows?: unknown[]) => void;
+
+type SqliteDatabase = {
+  close(callback: SqliteCallback): void;
+  run(sql: string, params: unknown[], callback: SqliteCallback): void;
+  all(sql: string, callback: SqliteAllCallback): void;
+  exec(sql: string, callback: SqliteCallback): void;
+};
+
+type SqliteModule = {
+  Database: new (filename: string, callback: SqliteCallback) => SqliteDatabase;
+};
+
+let sqlite3: SqliteModule | null = null;
+try {
+  sqlite3 = require("sqlite3") as SqliteModule;
+} catch {
+  sqlite3 = null;
+}
 
 const SCHEMA_VERSION = 2;
 const SCHEMA_FILE = path.join(__dirname, "sqlite", "schema.sql");
@@ -36,7 +56,7 @@ type Row = Record<string, unknown>;
 const isSyncDisabled = () => process.env.SQLITE_SYNC === "off" || !!process.env.VITEST;
 
 class SqliteWriter {
-  private db: sqlite3.Database | null = null;
+  private db: SqliteDatabase | null = null;
   private columns: Record<string, string[]> = {};
   private queue: Promise<void> = Promise.resolve();
 
@@ -131,10 +151,13 @@ class SqliteWriter {
     if (this.db) {
       return;
     }
+    if (!sqlite3) {
+      throw new Error('Package "sqlite3" is not installed. Run "yarn add sqlite3"');
+    }
     const file = process.env.SQLITE_DB_PATH || DEFAULT_DB_FILE;
     fs.mkdirSync(path.dirname(file), { recursive: true });
 
-    this.db = await new Promise<sqlite3.Database>((resolve, reject) => {
+    this.db = await new Promise<SqliteDatabase>((resolve, reject) => {
       const connection = new sqlite3.Database(file, (error) =>
         error ? reject(error) : resolve(connection)
       );
@@ -217,19 +240,21 @@ class SqliteWriter {
 
   private run(sql: string, params: unknown[] = []): Promise<void> {
     return new Promise((resolve, reject) =>
-      this.db!.run(sql, params, (error) => (error ? reject(error) : resolve()))
+      this.db!.run(sql, params, (error: Error | null) => (error ? reject(error) : resolve()))
     );
   }
 
   private all(sql: string): Promise<Row[]> {
     return new Promise((resolve, reject) =>
-      this.db!.all(sql, (error, rows) => (error ? reject(error) : resolve(rows as Row[])))
+      this.db!.all(sql, (error: Error | null, rows?: unknown[]) =>
+        error ? reject(error) : resolve((rows ?? []) as Row[])
+      )
     );
   }
 
   private exec(sql: string): Promise<void> {
     return new Promise((resolve, reject) =>
-      this.db!.exec(sql, (error) => (error ? reject(error) : resolve()))
+      this.db!.exec(sql, (error: Error | null) => (error ? reject(error) : resolve()))
     );
   }
 }

@@ -51,6 +51,12 @@ public class HomePage extends CommonPage {
         return transactionList.isVisible();
     }
 
+    public boolean isTransactionVisible(String transactionId, String description) {
+        return page.locator("[data-test='transaction-item-" + transactionId + "']")
+                .getByText(description, new com.microsoft.playwright.Locator.GetByTextOptions().setExact(true))
+                .isVisible();
+    }
+
     public MyAccountPage navigateToMyAccount() {
         myAccountLink.click();
         MyAccountPage myAccountPage = new MyAccountPage();
