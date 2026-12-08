@@ -4,6 +4,11 @@ Local index of implemented API test behaviors. Check this catalog and Java sourc
 
 | Test class | Test method | Endpoint(s) / operation(s) | Coverage |
 | --- | --- | --- | --- |
+| `ApiSecurityTests` | `rejectsUnauthenticatedUserList` | `GET /users` | Sends the request without a session cookie and checks HTTP 401. |
+| `ApiSecurityTests` | `rejectsUnauthenticatedUserSearch` | `GET /users/search` | Sends the request without a session cookie and checks HTTP 401. |
+| `ApiSecurityTests` | `rejectsUnauthenticatedTransactionList` | `GET /transactions` | Sends the request without a session cookie and checks HTTP 401. |
+| `ApiSecurityTests` | `rejectsUnauthenticatedTransactionCreation` | `POST /transactions` | Sends an empty JSON body without a session cookie and checks HTTP 401. |
+| `ApiSecurityTests` | `rejectsUnauthenticatedNotificationList` | `GET /notifications` | Sends the request without a session cookie and checks HTTP 401. |
 | `LoginApiTests` | `loginWithConfiguredCredentials` | `POST /login` | Uses configured credentials; checks HTTP 200 and the returned username. |
 | `LoginApiTests` | `rejectsLoginWithUnknownCredentials` | `POST /login` | Uses a generated unknown username; checks HTTP 401 and that no user is returned. |
 | `LoginApiTests` | `rejectsLoginWithIncorrectPassword` | `POST /login` | Uses the configured username with an incorrect password; checks HTTP 401 and that no user is returned. |
