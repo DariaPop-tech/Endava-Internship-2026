@@ -1,19 +1,23 @@
 package api.tests;
 
-import api.base.BaseApiTest;
-import com.microsoft.playwright.APIRequest;
-import com.microsoft.playwright.APIRequestContext;
-import com.microsoft.playwright.APIResponse;
-import com.microsoft.playwright.options.RequestOptions;
-import framework.apiConfigs.HttpStatus;
+import java.io.IOException;
+import java.util.Map;
+
 import org.junit.jupiter.api.AfterEach;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.microsoft.playwright.APIRequest;
+import com.microsoft.playwright.APIRequestContext;
+import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.options.RequestOptions;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import api.base.BaseApiTest;
+import framework.apiConfigs.HttpStatus;
 
 @Tag("integration")
 public class ApiSecurityTests extends BaseApiTest {
@@ -44,13 +48,13 @@ public class ApiSecurityTests extends BaseApiTest {
 
     @Tag("API-Tests")
     @Test
-    void rejectsUnauthenticatedUserList() {
+    void rejectsUnauthenticatedUserList() throws IOException {
         assertUnauthorized(anonymousRequest.get("/users"), "GET /users");
     }
 
     @Tag("API-Tests")
     @Test
-    void rejectsUnauthenticatedUserSearch() {
+    void rejectsUnauthenticatedUserSearch() throws IOException {
         assertUnauthorized(
                 anonymousRequest.get("/users/search?q=security-test"),
                 "GET /users/search"
@@ -59,13 +63,13 @@ public class ApiSecurityTests extends BaseApiTest {
 
     @Tag("API-Tests")
     @Test
-    void rejectsUnauthenticatedTransactionList() {
+    void rejectsUnauthenticatedTransactionList() throws IOException {
         assertUnauthorized(anonymousRequest.get("/transactions"), "GET /transactions");
     }
 
     @Tag("API-Tests")
     @Test
-    void rejectsUnauthenticatedTransactionCreation() {
+    void rejectsUnauthenticatedTransactionCreation() throws IOException {
         APIResponse response = anonymousRequest.post(
                 "/transactions",
                 RequestOptions.create().setData("{}")
@@ -75,16 +79,22 @@ public class ApiSecurityTests extends BaseApiTest {
 
     @Tag("API-Tests")
     @Test
-    void rejectsUnauthenticatedNotificationList() {
+    void rejectsUnauthenticatedNotificationList() throws IOException {
         assertUnauthorized(anonymousRequest.get("/notifications"), "GET /notifications");
     }
 
-    private void assertUnauthorized(APIResponse response, String endpoint) {
+    private void assertUnauthorized(APIResponse response, String endpoint) throws IOException {
         try {
             assertEquals(
                     HttpStatus.UNAUTHORIZED.getCode(),
                     response.status(),
                     "Unauthenticated request to " + endpoint + " should be rejected"
+            );
+            JsonNode responseBody = new ObjectMapper().readTree(response.text());
+            assertEquals(
+                    "Unauthorized",
+                    responseBody.path("error").asText(),
+                    "Unauthenticated request to " + endpoint + " should return an unauthorized error"
             );
         } finally {
             response.dispose();
