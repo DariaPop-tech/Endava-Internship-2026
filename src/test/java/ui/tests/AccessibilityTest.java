@@ -1,11 +1,12 @@
 package ui.tests;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
-import org.junit.jupiter.api.Test;
-import ui.base.BaseTest;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import ui.base.BaseTest;
 
 class AccessibilityTest extends BaseTest {
 
