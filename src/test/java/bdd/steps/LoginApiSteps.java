@@ -1,5 +1,7 @@
 package bdd.steps;
 
+import api.model.request.CreateUserRequest;
+import api.model.response.CreateUserResponse;
 import bdd.hooks.CucumberHooks;
 import framework.config.ConfigManager;
 import io.cucumber.java.en.Given;
@@ -7,6 +9,9 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.assertj.core.api.SoftAssertions;
 
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -19,6 +24,27 @@ public class LoginApiSteps {
     public void configuredApiLoginCredentials() {
         username = ConfigManager.get("login.username");
         password = ConfigManager.get("login.password");
+    }
+
+    @Given("a new API user with balance {long} cents")
+    public void newApiUserWithBalance(long balance) {
+        CreateUserRequest request = new CreateUserRequest(balance);
+        CreateUserResponse response = CucumberHooks.api.createUser(request);
+        assertThat(response.getStatusCode()).as("new API user creation status").isEqualTo(201);
+        username = request.getUsername();
+        password = request.getPassword();
+    }
+
+    @Given("unknown API login credentials")
+    public void unknownApiLoginCredentials() {
+        username = "unknown-user-" + UUID.randomUUID();
+        password = "invalid-password";
+    }
+
+    @Given("configured API login credentials with an incorrect password")
+    public void configuredApiLoginCredentialsWithIncorrectPassword() {
+        username = ConfigManager.get("login.username");
+        password = "invalid-password";
     }
 
     @When("the client calls login API")
@@ -35,8 +61,8 @@ public class LoginApiSteps {
                 "Incorrect status code returned");
     }
 
-    @Then("the API response contains the configured username")
-    public void apiResponseContainsConfiguredUsername() {
+    @Then("the API response contains the expected username")
+    public void apiResponseContainsExpectedUsername() {
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(CucumberHooks.api.getLoginResponse().getUser().getUsername())
               .as("Username")
@@ -69,5 +95,12 @@ public class LoginApiSteps {
                 "Bank accounts response data should not be null");
         assertNotNull(CucumberHooks.api.getListBankAccountResponse().getData().getListBankAccount(),
                 "Bank accounts list should not be null");
+    }
+
+    @Then("the API login response contains no user")
+    public void apiLoginResponseContainsNoUser() {
+        assertThat(CucumberHooks.api.getLoginResponse().getUser())
+                .as("User returned for invalid credentials")
+                .isNull();
     }
 }

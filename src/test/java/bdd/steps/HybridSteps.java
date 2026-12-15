@@ -4,7 +4,11 @@ import api.model.request.CreateBankAccountRequest;
 import api.model.request.CreateUserRequest;
 import api.model.response.CreateBankAccountResponse;
 import api.model.response.CreateUserResponse;
+import api.model.response.CommentResponse;
+import api.model.response.CreateTransactionResponse;
 import api.model.response.LoginResponse;
+import api.model.request.CommentRequest;
+import api.model.request.CreateTransactionRequest;
 import bdd.hooks.CucumberHooks;
 import com.google.gson.Gson;
 import com.microsoft.playwright.BrowserContext;
@@ -19,6 +23,7 @@ import io.cucumber.java.en.When;
 import ui.pages.HomePage;
 import ui.pages.LoginPage;
 import ui.pages.MyAccountPage;
+import ui.pages.TransactionDetailPage;
 
 import java.util.Arrays;
 import java.util.List;
@@ -32,6 +37,13 @@ public class HybridSteps {
     private LoginResponse loginResponse;
     private boolean browserAuthenticated;
     private MyAccountPage myAccountPage;
+    private CreateUserRequest apiReceiverRequest;
+    private CreateUserResponse apiReceiver;
+    private CreateTransactionResponse apiTransactionResponse;
+    private String apiTransactionDescription;
+    private String apiComment;
+    private CommentResponse apiCommentResponse;
+    private TransactionDetailPage transactionDetailPage;
 
     private record Account(CreateUserRequest request, String id, LoginResponse loginResponse) {
     }
@@ -126,6 +138,78 @@ public class HybridSteps {
         assertThat(myAccountPage.isMyAccountPageVisible())
                 .as("My Account User Settings page")
                 .isTrue();
+    }
+
+    @Given("the configured user and a new receiver are ready through the API")
+    public void configuredUserAndReceiverReadyThroughApi() {
+        String username = ConfigManager.get("login.username");
+        String password = ConfigManager.get("login.password");
+        loginResponse = CucumberHooks.api.login(username, password);
+        assertThat(loginResponse.getStatusCode()).as("configured account login").isEqualTo(200);
+        assertThat(loginResponse.getUser()).as("configured account").isNotNull();
+
+        apiReceiverRequest = new CreateUserRequest();
+        apiReceiver = CucumberHooks.api.createUser(apiReceiverRequest);
+        assertThat(apiReceiver.getStatusCode()).as("receiver account creation").isEqualTo(201);
+        assertThat(apiReceiver.getUser()).as("created receiver").isNotNull();
+        apiTransactionDescription = "Hybrid API transaction " + apiReceiverRequest.getUsername();
+    }
+
+    @When("the sender creates a payment through the API")
+    public void senderCreatesPaymentThroughApi() {
+        CreateTransactionRequest request = new CreateTransactionRequest(
+                "payment",
+                "1",
+                apiTransactionDescription,
+                loginResponse.getUser().getId(),
+                apiReceiver.getUser().getId());
+        apiTransactionResponse = CucumberHooks.api.createTransaction(request);
+        assertThat(apiTransactionResponse.getStatusCode()).as("transaction creation status").isEqualTo(200);
+        assertThat(apiTransactionResponse.getTransaction()).as("created transaction").isNotNull();
+        assertThat(apiTransactionResponse.getTransaction().getAmount())
+                .as("transaction amount in cents").isEqualTo(100L);
+    }
+
+    @When("the sender adds a comment through the API")
+    public void senderAddsCommentThroughApi() {
+        apiComment = "API-created comment " + apiReceiverRequest.getUsername();
+        apiCommentResponse = CucumberHooks.api.addComment(new CommentRequest(
+                apiTransactionResponse.getTransaction().getId(), apiComment));
+        assertThat(apiCommentResponse.getStatusCode()).as("comment creation status").isEqualTo(200);
+        assertThat(apiCommentResponse.getMessage()).as("comment response").isNotBlank();
+    }
+
+    @When("the browser opens the sender's transactions")
+    public void browserOpensSendersTransactions() {
+        Page page = CucumberHooks.ui.currentPage();
+        page.navigate(appUrl());
+        page.locator("[data-test='transaction-list']").waitFor();
+        HomePage homePage = new HomePage();
+        homePage.init(page);
+        homePage.selectMineTab();
+        transactionDetailPage = homePage.openTransaction(apiTransactionDescription);
+    }
+
+    @Then("the API-created transaction is visible with its amount")
+    public void apiCreatedTransactionVisibleWithAmount() {
+        assertThat(transactionDetailPage.isTransactionVisible())
+                .as("API-created transaction detail").isTrue();
+        assertThat(transactionDetailPage.hasNote(apiTransactionDescription))
+                .as("API-created transaction description").isTrue();
+        assertThat(transactionDetailPage.hasAmount("$1.00"))
+                .as("API-created transaction amount").isTrue();
+    }
+
+    @Then("the API-created transaction and comment are visible")
+    public void apiCreatedTransactionAndCommentVisible() {
+        assertThat(transactionDetailPage.isTransactionVisible())
+                .as("API-created transaction detail").isTrue();
+        assertThat(transactionDetailPage.hasNote(apiTransactionDescription))
+                .as("API-created transaction description").isTrue();
+        assertThat(transactionDetailPage.hasAmount("$1.00"))
+                .as("API-created transaction amount").isTrue();
+        assertThat(transactionDetailPage.hasComment(apiComment))
+                .as("API-created comment").isTrue();
     }
 
     private Account createAccount(long balance) {
