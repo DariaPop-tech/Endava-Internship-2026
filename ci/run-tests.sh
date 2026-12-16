@@ -33,11 +33,25 @@ wait_for() {
   return 1
 }
 
+run_maven_with_retries() {
+  local max_attempts=3
+  local attempt=1
+
+  until "$@"; do
+    if [ "$attempt" -ge "$max_attempts" ]; then
+      return 1
+    fi
+    echo "Maven setup failed (attempt $attempt/$max_attempts); retrying in $((attempt * 10)) seconds"
+    sleep $((attempt * 10))
+    attempt=$((attempt + 1))
+  done
+}
+
 wait_for http://localhost:3001
 wait_for http://localhost:3000
 
 echo ">>> Installing Playwright Chromium"
-mvn -B -ntp exec:java \
+run_maven_with_retries mvn -B -ntp -U exec:java \
   -Dexec.mainClass=com.microsoft.playwright.CLI \
   -Dexec.args="install --with-deps chromium"
 
