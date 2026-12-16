@@ -8,6 +8,7 @@ echo ">>> Installing RWA dependencies"
 
 echo ">>> Clearing previous Maven test outputs"
 mvn -B -ntp clean
+mkdir -p target
 
 echo ">>> Starting RWA application"
 (cd RWA && exec setsid npm start) > target/app.log 2>&1 &
