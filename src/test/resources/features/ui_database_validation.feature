@@ -6,10 +6,25 @@ Feature: UI changes are synchronized to both databases
     When the user signs up with generated details
     Then the new user is stored in both databases
 
+  @hybrid
+  Scenario: A UI-signup account can log in through the API
+    Given the user opens the signup page
+    When the user signs up with generated details
+    Then the new user can log in through the API
+    And the new user is stored in both databases
+
   Scenario: A UI payment is stored in both databases
     Given two UI test accounts with balances 10000 and 0
     When the sender makes a 25 dollar payment to the receiver in the UI
     Then the payment and updated balances are stored in both databases
+
+  @hybrid
+  Scenario: A UI payment is visible in the UI and API and stored in both databases
+    Given two UI test accounts with balances 10000 and 0
+    When the sender makes a 25 dollar payment to the receiver in the UI
+    Then the payment is visible in Mine
+    And the sender can retrieve the payment through the API
+    And the payment and updated balances are stored in both databases
 
   Scenario: A UI payment request and acceptance are stored in both databases
     Given two UI test accounts with balances 0 and 5000

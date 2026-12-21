@@ -6,6 +6,7 @@ import api.model.request.CreateUserRequest;
 import api.model.response.CreateBankAccountResponse;
 import api.model.response.CreateTransactionResponse;
 import api.model.response.CreateUserResponse;
+import api.model.response.GetTransactionResponse;
 import api.model.response.LoginResponse;
 import bdd.hooks.CucumberHooks;
 import com.microsoft.playwright.Locator;
@@ -18,6 +19,9 @@ import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import org.assertj.core.api.SoftAssertions;
+import ui.pages.HomePage;
+import ui.pages.TransactionDetailPage;
 
 import java.util.List;
 import java.util.Map;
@@ -41,6 +45,7 @@ public class UiDatabaseValidationSteps {
     private String likeId;
     private String commentId;
     private String transactionDescription;
+    private int transactionAmount;
 
     private record Account(CreateUserRequest request, String id) {
     }
@@ -60,6 +65,33 @@ public class UiDatabaseValidationSteps {
         page.locator("#password").fill(signupRequest.getPassword());
         page.locator("#confirmPassword").fill(signupRequest.getPassword());
         page.locator("[data-test='signup-submit']").click();
+    }
+
+    @Then("the new user can log in through the API")
+    public void newUserCanLogInThroughApi() {
+        LoginResponse response = CucumberHooks.api.login(
+                signupRequest.getUsername(), signupRequest.getPassword());
+        assertThat(response.getStatusCode())
+                .as("signup account API login status")
+                .isEqualTo(HttpStatus.OK.getCode());
+        assertThat(response.getUser())
+                .as("user returned for signup account")
+                .isNotNull();
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(response.getUser().getUsername())
+                .as("authenticated username")
+                .isEqualTo(signupRequest.getUsername());
+        softly.assertThat(response.getUser().getFirstName())
+                .as("authenticated first name")
+                .isEqualTo(signupRequest.getFirstName());
+        softly.assertThat(response.getUser().getLastName())
+                .as("authenticated last name")
+                .isEqualTo(signupRequest.getLastName());
+        softly.assertThat(response.getUser().getBalance())
+                .as("new user's balance")
+                .isZero();
+        softly.assertAll();
     }
 
     @Then("the new user is stored in both databases")
@@ -83,11 +115,68 @@ public class UiDatabaseValidationSteps {
     @When("the sender makes a {int} dollar payment to the receiver in the UI")
     public void senderMakesPaymentToReceiverInUi(int amount) {
         uiLogin(sender, true);
+        transactionAmount = amount;
         transactionDescription = "UI payment " + sender.request().getUsername();
         submitUiTransaction(receiver, Integer.toString(amount), transactionDescription, "submit-payment");
         List<Map<String, Object>> transactions = database().awaitRowsInBoth(
                 "transactions", "senderId", sender.id(), 1);
         transactionId = canonical(transactions.get(0).get("id"));
+    }
+
+    @Then("the payment is visible in Mine")
+    public void paymentVisibleInMine() {
+        Page page = CucumberHooks.ui.currentPage();
+        page.navigate(appUrl());
+        page.locator("[data-test='transaction-list']").waitFor();
+        HomePage homePage = new HomePage();
+        homePage.init(page);
+        homePage.selectMineTab();
+
+        TransactionDetailPage detailPage = homePage.openTransaction(transactionDescription);
+        assertThat(detailPage.isTransactionVisible())
+                .as("UI-created transaction detail")
+                .isTrue();
+        assertThat(detailPage.hasNote(transactionDescription))
+                .as("UI-created transaction description")
+                .isTrue();
+        assertThat(detailPage.hasAmount(String.format("$%d.00", transactionAmount)))
+                .as("UI-created transaction amount")
+                .isTrue();
+    }
+
+    @And("the sender can retrieve the payment through the API")
+    public void senderCanRetrievePaymentThroughApi() {
+        LoginResponse login = CucumberHooks.api.login(
+                sender.request().getUsername(), sender.request().getPassword());
+        assertThat(login.getStatusCode())
+                .as("sender API login status")
+                .isEqualTo(HttpStatus.OK.getCode());
+
+        GetTransactionResponse response = CucumberHooks.api.getTransaction(transactionId);
+        assertThat(response.getStatusCode())
+                .as("transaction retrieval status")
+                .isEqualTo(HttpStatus.OK.getCode());
+        assertThat(response.getTransaction())
+                .as("retrieved transaction")
+                .isNotNull();
+
+        SoftAssertions softly = new SoftAssertions();
+        softly.assertThat(response.getTransaction().getAmount())
+                .as("transaction amount in cents")
+                .isEqualTo(transactionAmount * 100L);
+        softly.assertThat(response.getTransaction().getDescription())
+                .as("transaction description")
+                .isEqualTo(transactionDescription);
+        softly.assertThat(response.getTransaction().getSenderId())
+                .as("transaction sender")
+                .isEqualTo(sender.id());
+        softly.assertThat(response.getTransaction().getReceiverId())
+                .as("transaction receiver")
+                .isEqualTo(receiver.id());
+        softly.assertThat(response.getTransaction().getStatus())
+                .as("transaction status")
+                .isEqualTo("complete");
+        softly.assertAll();
     }
 
     @Then("the payment and updated balances are stored in both databases")

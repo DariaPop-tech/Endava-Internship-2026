@@ -3,6 +3,7 @@ package api.clients;
 import api.model.response.PublicTransaction;
 import api.model.request.CreateTransactionRequest;
 import api.model.response.CreateTransactionResponse;
+import api.model.response.GetTransactionResponse;
 import com.google.gson.Gson;
 
 import com.microsoft.playwright.APIResponse;
@@ -35,6 +36,18 @@ public class TransactionApiClient {
         try {
             CreateTransactionResponse transactionResponse =
                     gson.fromJson(response.text(), CreateTransactionResponse.class);
+            transactionResponse.setStatusCode(response.status());
+            return transactionResponse;
+        } finally {
+            response.dispose();
+        }
+    }
+
+    public GetTransactionResponse getTransaction(String transactionId) {
+        APIResponse response = restClient.get(TRANSACTIONS_PATH + "/" + transactionId);
+        try {
+            GetTransactionResponse transactionResponse =
+                    gson.fromJson(response.text(), GetTransactionResponse.class);
             transactionResponse.setStatusCode(response.status());
             return transactionResponse;
         } finally {
