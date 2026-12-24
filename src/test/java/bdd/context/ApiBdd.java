@@ -10,6 +10,7 @@ import api.model.request.UpdateUserRequest;
 import api.model.response.CreateBankAccountResponse;
 import api.model.response.DeleteBankAccountResponse;
 import api.model.response.CreateTransactionResponse;
+import api.model.response.GetTransactionResponse;
 import api.model.response.CreateUserResponse;
 import api.model.response.CommentResponse;
 import api.model.response.LikeResponse;
@@ -121,6 +122,10 @@ public class ApiBdd extends BaseApiTest {
 
     public CreateTransactionResponse createTransaction(CreateTransactionRequest request) {
         return transactionApi.createTransaction(request);
+    }
+
+    public GetTransactionResponse getTransaction(String transactionId) {
+        return transactionApi.getTransaction(transactionId);
     }
 
     public int updateUser(UpdateUserRequest request) {
